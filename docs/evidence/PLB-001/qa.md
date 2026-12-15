@@ -28,4 +28,4 @@ Never write a serial number, user id, token or key in this file.
 
 ## Open problem (2026-12-15)
 
-After the first successful `list`, the recorder stopped sending its full announcement, also after a new recording. The program now connects without it: the connection is accepted, but the recorder does not answer the account signature. Its standard Bluetooth battery level reads 0, which may be the real charge or a default value.
+After the first successful `list`, the recorder stopped sending its full announcement, also after a new recording. The program now connects without it: the connection is accepted, but the recorder does not answer the account signature. Its standard Bluetooth battery level reads 0, but its screen shows charge, so that value is a default. A trace confirmed that the three signature blocks leave the Mac and that no packet comes back.

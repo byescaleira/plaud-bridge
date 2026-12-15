@@ -274,7 +274,10 @@ final class RecorderLink: NSObject {
         }
         let fits = frame.bytes.count <= peripheral.maximumWriteValueLength(for: .withoutResponse)
         if fits, writer.properties.contains(.writeWithoutResponse) {
-            while !peripheral.canSendWriteWithoutResponse { try await wait(for: .ready) }
+            if !peripheral.canSendWriteWithoutResponse {
+                do { try await wait(for: .ready, within: .seconds(2)) } catch BridgeError.timedOut {
+                }
+            }
             peripheral.writeValue(frame.bytes, for: writer, type: .withoutResponse)
         } else if writer.properties.contains(.write) {
             peripheral.writeValue(frame.bytes, for: writer, type: .withResponse)
