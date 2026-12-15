@@ -12,6 +12,7 @@ private final class FakeRecorder {
     var saved: Set<UInt32> = []
     var forgetsSavedFiles = false
     var events: [String] = []
+    var messages: [String] = []
 
     func connect() throws {
         events.append("connect")
@@ -50,7 +51,8 @@ struct RecordingWatchTests {
             recorder.saved.contains($0.sessionID)
         } download: {
             try recorder.download($0)
-        } report: { _ in
+        } report: {
+            recorder.messages.append($0)
         }.run()
     }
 
@@ -118,12 +120,31 @@ struct RecordingWatchTests {
 
     @Test(arguments: [
         BridgeError.unsupportedProtocol(30), .accountRefused(1), .recorderNotBound,
-        .bluetoothUnavailable,
+        .bluetoothDenied,
     ])
     func stopsWhenWaitingCannotHelp(_ error: BridgeError) async {
         recorder.connections = [.failure(error)]
         await #expect(throws: error) { try await run() }
         #expect(recorder.events == ["connect"])
+    }
+
+    @Test func waitsWhileBluetoothIsOffAndSaysItOnce() async {
+        recorder.connections = [
+            .success(()), .failure(.bluetoothUnavailable), .failure(.bluetoothUnavailable),
+            .failure(.recorderNotFound), .failure(.bluetoothUnavailable),
+        ]
+        recorder.lists = [
+            .success([]), .failure(.bluetoothUnavailable), .success([older]), .success([older]),
+        ]
+        await #expect(throws: CancellationError.self) { try await run() }
+        #expect(recorder.saved == [1])
+        #expect(
+            recorder.messages == [
+                "Waiting for the recorder. Press Control-C to stop.",
+                "Connected. New recordings will be saved as they appear.",
+                "Bluetooth is off. Waiting for it to come back.",
+                "Connected. New recordings will be saved as they appear.",
+            ])
     }
 
     @Test func triesABadRecordingOnceAndSavesTheOthers() async {

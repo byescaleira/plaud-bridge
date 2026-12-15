@@ -17,6 +17,7 @@ struct RecordingWatch {
         var handled: Set<UInt32> = []
         var lastAnswer = ContinuousClock.now
         var wasConnected = false
+        var isWaitingForBluetooth = false
         report("Waiting for the recorder. Press Control-C to stop.")
         while true {
             try Task.checkCancellation()
@@ -25,6 +26,7 @@ struct RecordingWatch {
                     previous = []
                     try await connect()
                     wasConnected = true
+                    isWaitingForBluetooth = false
                     lastAnswer = .now
                     report("Connected. New recordings will be saved as they appear.")
                 }
@@ -50,6 +52,14 @@ struct RecordingWatch {
                 continue
             } catch BridgeError.recorderNotFound, BridgeError.anotherRecorder {
                 continue
+            } catch BridgeError.bluetoothUnavailable {
+                await disconnect()
+                if !isWaitingForBluetooth {
+                    report("Bluetooth is off. Waiting for it to come back.")
+                }
+                isWaitingForBluetooth = true
+                wasConnected = false
+                try await Task.sleep(for: interval)
             } catch let error as BridgeError
                 where error.isRetryable || error == .downloadIncomplete
             {

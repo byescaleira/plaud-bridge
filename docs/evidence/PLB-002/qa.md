@@ -6,8 +6,8 @@ Never write the text of a note, the bridge password, a serial number or a token 
 
 | Check | Result |
 | --- | --- |
-| `scripts/test.sh` | 88 tests pass, zero warnings, zero comments. The delivery tests use a pretend OpenWhispr and invented data |
-| Local connection from a signed app | A temporary app with the same signature options reached `/v1/health`, with and without the exception in `Info.plist` |
+| `scripts/test.sh` | 89 tests pass, zero warnings, zero comments. The delivery tests use a pretend OpenWhispr and invented data |
+| Local connection from a signed app | A temporary app with the same signature options reached `/v1/health`, with and without an exception in `Info.plist`, so none was kept |
 
 ## With OpenWhispr 1.12.7, with Rafael (2026-12-15)
 
@@ -28,6 +28,6 @@ The notes did not show at first: the Notes tab was still on OpenWhispr's own int
 - `watch` was started about 10 minutes after the previous run ended and found nothing for more than 3 minutes. Listening for 40 s showed only the name-only announcement.
 - It connected after Rafael opened and closed the Plaud app on the iPhone.
 - The connection dropped once, and `watch` came back by itself without the iPhone and saved the recording.
-- Closing the lid ended `watch` with "Bluetooth is off or unavailable on this Mac." The Mac turns Bluetooth off when it sleeps. To be fixed.
+- Closing the lid ended `watch` with "Bluetooth is off or unavailable on this Mac." The Mac turns Bluetooth off when it sleeps. `watch` now waits for Bluetooth to come back; tested with invented data, not yet with the real lid.
 - Cause of the missing announcement: the Plaud app on the iPhone held the recorder in the background. For 90 s, and again for more than 2 minutes, the Mac saw only the name-only announcement. After Rafael turned off Bluetooth in the iPhone's settings, the full announcement appeared, first at intervals and then without a gap for at least 50 s. `watch` then connected in under 24 s, without opening the Plaud app.
 - The recorder's Bluetooth identifier on this Mac changed between sessions, so it cannot be used to recognize the recorder.

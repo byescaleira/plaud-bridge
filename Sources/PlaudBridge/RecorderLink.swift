@@ -180,7 +180,8 @@ final class RecorderLink: NSObject {
             case .unsupported, .poweredOff: throw BridgeError.bluetoothUnavailable
             default: break
             }
-            state = try await states.next(within: .seconds(120))
+            _ = try await states.next(within: .seconds(120))
+            state = central.state
         }
     }
 
@@ -302,6 +303,7 @@ extension RecorderLink: CBCentralManagerDelegate {
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
         states.send(central.state)
         guard central.state != .poweredOn else { return }
+        isReady = false
         sightings.fail(.bluetoothUnavailable)
         steps.fail(.bluetoothUnavailable)
         packets.fail(.bluetoothUnavailable)
