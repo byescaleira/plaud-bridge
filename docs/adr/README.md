@@ -21,3 +21,4 @@ Each decision that shapes plaud-bridge beyond a single change gets a short recor
 | ADR | Title | Status |
 | --- | --- | --- |
 | [0001](0001-record-architecture-decisions.md) | Record decisions in ADRs | Accepted |
+| [0004](0004-noncommercial-source-available-license.md) | License the project for noncommercial use | Proposed |
