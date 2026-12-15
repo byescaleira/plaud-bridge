@@ -3,6 +3,7 @@
 - **Canvas:** `spdd/prompt/PLB-002-202612152001-[Feat]-openwhispr-handoff.md`, mais as linhas do `watch` no PLB-001
 - **Intervalo:** `8375d03..1529fd3`
 - **Veredito:** Needs Rework, por uma prova que falta. Nenhum desvio de comportamento.
+- **Re-revisão em `1529fd3..efb1ad2`:** Ready to Merge. O achado 1 foi resolvido e não há bloqueador novo. Os achados 2 a 7 foram escritos nos canvases.
 
 | Seção | Estado | Achados |
 | --- | --- | --- |
