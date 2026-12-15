@@ -20,12 +20,17 @@ Never write the text of a note, a serial number, a certificate name or a token i
 
 | Step | Expected | Result |
 | --- | --- | --- |
-| Install with the certificate | Icon in the menu bar, requests from macOS once | Not run yet |
+| Install with the certificate | Icon in the menu bar, requests from macOS once | Installed in `/Applications` with a valid signature and registered to open at login. It connected to the recorder 11 s after it started searching (macOS Bluetooth log). Rafael confirmed that it worked; which requests macOS made was not noted |
 | Menu on a light and a dark menu bar, and with VoiceOver | Readable, and the state is spoken | Not run yet |
-| Recording longer than 5 minutes | The Mac does not end the connection; one note | Not run yet |
+| Recording longer than 5 minutes | The Mac does not end the connection; one note | Not run yet. Rafael prefers not to record only for the test; to be checked with the next long recording he needs |
+| Short recording | One note, without a click | Not run yet |
 | Release, use the Plaud app, reconnect | The Plaud app connects; the Mac comes back | Not run yet |
 | Close and open the lid | Comes back by itself | Not run yet |
 | Restart the Mac | The app opens by itself | Not run yet |
 | Install again | macOS asks for nothing | Not run yet |
 | Waiting while connected, for 10 minutes | Less than 1% of the processor and 150 MB | Not run yet |
 | Recorder's battery over one day | Measured | Not run yet |
+
+## Found during the installation
+
+The first signature failed: this Mac had only the expired copy (2023) of Apple's intermediate certificate. Rafael added the current one, "G3", which comes with Xcode, to the login keychain, and the signature became valid.

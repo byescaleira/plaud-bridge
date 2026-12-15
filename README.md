@@ -50,6 +50,8 @@ The app opens with the Mac, waits for the recorder, saves each new recording in 
 
 macOS asks for the Keychain and Bluetooth the first time. The Mac can sleep while the app waits; it stays awake only during a download or a transcription.
 
+**The signature fails.** If the certificate exists but macOS does not accept it, Apple's intermediate certificate is probably missing. Xcode includes it: `security add-certificates -k ~/Library/Keychains/login.keychain-db /Applications/Xcode.app/Contents/SharedFrameworks/DVTFoundation.framework/Versions/A/Resources/AppleWWDRCA-2030.cer`
+
 The terminal still works while the menu bar app is closed: `scripts/run.sh watch` waits for recordings until Control-C, and `scripts/run.sh deliver` creates notes for recordings that were already saved.
 
 **If the recorder is never found, the phone is probably holding it.** The Plaud app stays connected in the background, and a connected recorder is invisible to the Mac. Turn off the Bluetooth permission of the Plaud app in the phone's settings, and turn it on again when you want to use that app. The Plaud app for Mac can open at login and compete for the recorder too; close it, or turn it off under System Settings > General > Login Items.

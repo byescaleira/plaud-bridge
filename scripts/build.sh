@@ -15,6 +15,12 @@ if [ -z "$identity" ]; then
   identity="$found"
 fi
 if [ -z "$identity" ]; then
+  if security find-identity -p codesigning | grep -q '"Apple Development: '; then
+    echo "An Apple Development certificate exists, but macOS does not accept it." >&2
+    echo "It may have expired, or Apple's intermediate certificate may be missing." >&2
+    echo "See \"The signature fails\" in README.md." >&2
+    exit 1
+  fi
   if [ -n "${PLAUD_BRIDGE_REQUIRE_CERTIFICATE:-}" ]; then
     echo "No Apple Development certificate was found. Create one in Xcode first:" >&2
     echo "Settings > Accounts > Manage Certificates > + > Apple Development." >&2
