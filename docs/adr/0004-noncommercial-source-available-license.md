@@ -1,6 +1,6 @@
 # 0004. License the project for noncommercial use
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-15
 - **Change:** none, this is a repository decision
 
