@@ -221,6 +221,7 @@ private final class FakeNotices: NoticeCenter {
     var answer = NoticePermission.allowed
     var asked = 0
     var shown: [String] = []
+    var bodies: [String] = []
 
     func permission() async -> NoticePermission { current }
 
@@ -231,6 +232,7 @@ private final class FakeNotices: NoticeCenter {
 
     func show(title: String, body: String, opensNotes: Bool) async {
         shown.append("\(title)|\(opensNotes)")
+        bodies.append(body)
     }
 }
 
@@ -250,6 +252,13 @@ struct NoteAnnouncerTests {
         #expect(center.shown == ["Your note is ready|true", "Your note is ready|true"])
         await announcer.announce(.problem(Problem(title: .accountRefused)))
         #expect(center.shown.last == "The recorder refused this account|false")
+    }
+
+    @Test func keepsTheReasonFromOpenWhisprInsideThePanel() async {
+        center.current = .allowed
+        let refusal = Problem(BridgeError.openWhisprRefused("Invented reason"))
+        await NoteAnnouncer(center: center).announce(.problem(refusal))
+        #expect(center.bodies == ["Recordings are still saved"])
     }
 
     @Test func staysQuietWhenDenied() async {

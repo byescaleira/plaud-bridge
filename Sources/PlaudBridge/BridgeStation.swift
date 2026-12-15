@@ -11,6 +11,7 @@ final class BridgeStation {
     private let recordings: RecentRecordings?
     private let keepAwake: @MainActor (Bool) -> Void
     private let now: @MainActor () -> Date
+    private let wait: @MainActor (Duration) async throws -> Void
 
     private(set) var recorder: RecorderState
     private(set) var recent: [RecentRecording] = []
@@ -20,6 +21,7 @@ final class BridgeStation {
     private var watchProblem: Problem?
     private var deliveryProblem: Problem?
     private var failedNotes = 0
+    private var isBlocked = false
     private var currentTime: Date
 
     @ObservationIgnored private var watching: Task<Void, Never>?
@@ -36,6 +38,9 @@ final class BridgeStation {
         queue: DeliveryQueue?, recordings: RecentRecordings?, deliveryProblem: Problem? = nil,
         keepAwake: @escaping @MainActor (Bool) -> Void,
         now: @escaping @MainActor () -> Date = { .now },
+        wait: @escaping @MainActor (Duration) async throws -> Void = {
+            try await Task.sleep(for: $0)
+        },
         disconnect: @escaping @MainActor () async -> Void, watch: @escaping Watch
     ) {
         self.queue = queue
@@ -43,6 +48,7 @@ final class BridgeStation {
         self.deliveryProblem = deliveryProblem
         self.keepAwake = keepAwake
         self.now = now
+        self.wait = wait
         self.disconnect = disconnect
         self.watch = watch
         recorder = .searching(since: now())
@@ -60,7 +66,7 @@ final class BridgeStation {
 
     var isReleased: Bool { recorder == .released }
     var canRelease: Bool { recorder != .released && recorder != .stopped }
-    var canRetryNotes: Bool { queue != nil }
+    var canRetryNotes: Bool { queue != nil && !isBlocked }
     var folder: URL? { recordings?.folder }
 
     var download: Download? {
@@ -75,6 +81,7 @@ final class BridgeStation {
     }
 
     func block(_ problem: Problem) {
+        isBlocked = true
         watchProblem = problem
         recorder = .stopped
     }
@@ -96,11 +103,12 @@ final class BridgeStation {
     }
 
     func reconnect() {
-        guard isReleased || recorder == .stopped else { return }
+        guard !isBlocked, isReleased || recorder == .stopped else { return }
         startWatching()
     }
 
     func retry() {
+        guard !isBlocked else { return }
         if watchProblem != nil { startWatching() }
         guard let queue else { return }
         if deliveryProblem != nil {
@@ -113,6 +121,7 @@ final class BridgeStation {
     }
 
     func retry(_ recording: RecentRecording) async {
+        guard !isBlocked else { return }
         queue?.retry(recording.file)
         resumeDelivering()
         await refresh()
@@ -242,8 +251,9 @@ final class BridgeStation {
         currentTime = now()
         patience?.cancel()
         patience = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(MenuStatus.patience))
-            guard !Task.isCancelled, let self else { return }
+            guard let wait = self?.wait,
+                (try? await wait(.seconds(MenuStatus.patience))) != nil, let self
+            else { return }
             currentTime = now()
         }
     }

@@ -17,7 +17,7 @@ struct GlobeView: View {
     var body: some View {
         let colors = Self.colors(tone, scheme)
         let isDark = scheme == .dark
-        TimelineView(.animation(minimumInterval: 1 / 60, paused: !isMoving)) { timeline in
+        TimelineView(.animation(minimumInterval: Self.interval, paused: !isMoving)) { timeline in
             let paths = stage.paths(at: timeline.date, shape: shape, isMoving: isMoving)
             Canvas { context, size in
                 if isDark {
@@ -49,6 +49,12 @@ struct GlobeView: View {
             }
         }
         .accessibilityHidden(true)
+    }
+
+    private static var interval: Double {
+        let process = ProcessInfo.processInfo
+        let isHot = process.thermalState == .serious || process.thermalState == .critical
+        return isHot || process.isLowPowerModeEnabled ? 1 / 20 : 1 / 60
     }
 
     private static func colors(_ tone: PanelHeader.Tone, _ scheme: ColorScheme) -> [Color] {

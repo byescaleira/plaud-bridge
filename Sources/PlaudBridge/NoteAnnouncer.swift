@@ -42,8 +42,11 @@ final class NoteAnnouncer {
                 title: MenuText.recordingWithoutNote.localized,
                 body: RecordingText.day(startedAt), opensNotes: false)
         case .problem(let problem):
+            let hint =
+                problem.title == .openWhisprNeedsYou
+                ? MenuText.recordingsStillSaved.localized : problem.hint
             await center.show(
-                title: problem.title.localized, body: problem.hint ?? "", opensNotes: false)
+                title: problem.title.localized, body: hint ?? "", opensNotes: false)
         }
     }
 }

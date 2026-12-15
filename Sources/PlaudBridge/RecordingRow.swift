@@ -6,6 +6,8 @@ struct RecordingRow: View {
     let player: RecordingPlayer
     let retry: (() -> Void)?
 
+    private static let step = 0.05
+
     @State private var width = 1.0
 
     private var isCurrent: Bool { player.current == recording.file }
@@ -31,6 +33,7 @@ struct RecordingRow: View {
             }
             .buttonStyle(.glass)
             .buttonBorderShape(.circle)
+            .help((isPlaying ? MenuText.pause : .listen).localized)
         } wave: {
             WaveView(levels: waveform?.levels, position: position)
                 .contentShape(.rect)
@@ -44,14 +47,18 @@ struct RecordingRow: View {
                         player.seek(recording.file, to: $0.location.x / width)
                     }
                 )
+                .focusable(isCurrent)
+                .onMoveCommand { direction in
+                    if direction == .left { skip(-Self.step) }
+                    if direction == .right { skip(Self.step) }
+                }
                 .accessibilityElement()
                 .accessibilityLabel("\(MenuText.position.localized), \(day)")
                 .accessibilityValue(position.formatted(.percent.precision(.fractionLength(0))))
                 .accessibilityAdjustableAction { direction in
-                    guard isCurrent else { return }
-                    player.seek(
-                        recording.file, to: position + (direction == .increment ? 0.05 : -0.05))
+                    skip(direction == .increment ? Self.step : -Self.step)
                 }
+                .accessibilityHidden(!isCurrent)
         } trailing: {
             if let retry {
                 Button(action: retry) {
@@ -72,6 +79,10 @@ struct RecordingRow: View {
             if let retry { Button(MenuText.tryAgain.localized, action: retry) }
         }
     }
+
+    private func skip(_ part: Double) {
+        if isCurrent { player.seek(recording.file, to: position + part) }
+    }
 }
 
 struct ArrivingRow: View {
@@ -90,6 +101,7 @@ struct ArrivingRow: View {
             EmptyView()
         }
         .accessibilityElement(children: .combine)
+        .accessibilityValue(fraction.formatted(.percent.precision(.fractionLength(0))))
     }
 }
 
@@ -108,9 +120,9 @@ private struct RowLayout<Leading: View, Wave: View, Trailing: View>: View {
                 VStack(spacing: 3) {
                     wave
                     HStack {
-                        Text(title).fontWeight(.medium)
+                        Text(title).fontWeight(.medium).layoutPriority(1)
                         Spacer()
-                        Text(detail).foregroundStyle(.secondary)
+                        Text(detail).foregroundStyle(.secondary).minimumScaleFactor(0.8)
                     }
                     .font(.subheadline)
                     .monospacedDigit()

@@ -38,11 +38,16 @@ final class RecentRecordings {
     private let files: RecordingFiles
     private let log: DeliveryLog?
     private let queue: DeliveryQueue?
+    private let length: @MainActor (URL) async throws -> TimeInterval
     private var lengths: [URL: TimeInterval] = [:]
 
     var folder: URL { files.destination }
 
-    init(files: RecordingFiles, log: DeliveryLog?, queue: DeliveryQueue?) {
+    init(
+        files: RecordingFiles, log: DeliveryLog?, queue: DeliveryQueue?,
+        length: @escaping @MainActor (URL) async throws -> TimeInterval = RecentRecordings.length
+    ) {
+        self.length = length
         self.files = files
         self.log = log
         self.queue = queue
@@ -52,7 +57,7 @@ final class RecentRecordings {
         let newest = try files.savedFiles()
             .sorted { $0.lastPathComponent > $1.lastPathComponent }.prefix(limit)
         for file in newest where lengths[file] == nil {
-            lengths[file] = try? await Self.length(of: file)
+            lengths[file] = try? await length(file)
         }
         return newest.compactMap { file in
             RecordingFiles.startedAt(file).map {
@@ -74,7 +79,7 @@ final class RecentRecordings {
         }
     }
 
-    @concurrent private static func length(of file: URL) async throws -> TimeInterval {
+    @concurrent static func length(of file: URL) async throws -> TimeInterval {
         try OggValidator.duration(of: Data(contentsOf: file, options: .alwaysMapped))
     }
 }

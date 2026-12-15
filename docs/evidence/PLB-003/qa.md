@@ -8,14 +8,15 @@ A demonstration copy with the real panel, invented recordings, a silent player a
 
 | Check | Result |
 | --- | --- |
-| `scripts/test.sh` | 147 tests pass, zero warnings, zero comments |
+| `scripts/test.sh` | 151 tests pass, zero warnings, zero comments |
 | Every state, in Portuguese | Pictures of connected, searching, downloading at 63%, released, Bluetooth off, no identity, waiting for OpenWhispr, playing and note ready. All as in the approved drawing. Four of them also in light mode. Transcribing is covered only by tests |
 | Menu bar icons | The seven shapes are distinct at 18 points in a picture. Not yet seen on a real menu bar |
 | Name of the icon | The title of the state |
 | Pointer over the globe | The particles move away |
-| Processor, optimized build, panel open | 19 to 20% of one core, start included |
-| Processor, panel not visible | Less than 0.1%. Measured with the screen locked |
-| Memory | 58 MB, measured with the screen locked |
+| Processor, optimized build, panel open | 18 to 21% of one core |
+| Processor, panel closed, or the screen locked | 0.01%, and the animation stops |
+| Memory, panel open | 62 MB |
+| macOS opens the recordings already saved | All five, for playback and for the waveform. Opened without playing |
 | `scripts/install.sh` with a swap that fails | The previous app is back. Simulated in a temporary folder |
 | `scripts/build.sh` with a certificate required and a local signature asked for | Refuses |
 | Open with a click, close with Esc and with a click outside, keyboard, VoiceOver, Reduce Motion, Increase Contrast | Not run yet |

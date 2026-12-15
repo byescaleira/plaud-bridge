@@ -17,6 +17,10 @@ struct RecordingSaver {
         report("Saved \(files.finalFile(for: recording).path) (\(seconds) s)")
     }
 
+    static func percent(_ received: Int, of total: Int) -> Int {
+        total > 0 ? received * 100 / total : 0
+    }
+
     private func receive(
         _ recording: Recording, identity: DeviceIdentity, progress: @MainActor (Double) -> Void
     ) async throws {
@@ -30,17 +34,18 @@ struct RecordingSaver {
         let start = ContinuousClock.now
         var received = 0
         var reported = 0
-        var percent = partial.position * 100 / recording.byteCount
+        var percent = Self.percent(partial.position, of: recording.byteCount)
         progress(Double(percent) / 100)
         try await transfer.run(from: partial.position) { chunk in
             try partial.handle.write(contentsOf: chunk)
             received += chunk.count
-            let current = (partial.position + received) * 100 / recording.byteCount
+            let current = Self.percent(
+                partial.position + received, of: recording.byteCount)
             if current > percent {
                 percent = current
                 progress(Double(percent) / 100)
             }
-            let tenth = (partial.position + received) * 10 / recording.byteCount
+            let tenth = current / 10
             if tenth > reported {
                 reported = tenth
                 report("\(tenth * 10)%")

@@ -40,6 +40,7 @@ final class DeliveryQueue {
     private var lastNotice: DeliveryEvent?
     private var abandonedFiles: Set<URL> = []
     private var pause: Task<Void, any Error>?
+    private var isWoken = false
 
     var report: @MainActor (DeliveryEvent) -> Void
     private(set) var transcribing: String?
@@ -80,6 +81,7 @@ final class DeliveryQueue {
     }
 
     func wake() {
+        isWoken = true
         pause?.cancel()
     }
 
@@ -97,6 +99,7 @@ final class DeliveryQueue {
         arrivals.continuation.yield()
         for await _ in arrivals.stream {
             while !waiting.isEmpty {
+                isWoken = false
                 do {
                     try await deliverNext()
                 } catch BridgeError.openWhisprNotOpen {
@@ -118,6 +121,7 @@ final class DeliveryQueue {
     }
 
     private func rest() async throws {
+        guard !isWoken else { return }
         let pause = Task { [interval] in try await Task.sleep(for: interval) }
         self.pause = pause
         defer { self.pause = nil }

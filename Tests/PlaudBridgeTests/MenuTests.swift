@@ -510,11 +510,63 @@ final class BridgeStationTests {
         await station.release()
     }
 
+    @Test func theLastReadingRequestedWins() async throws {
+        let files = try RecordingFiles(support: root.appending(path: "parts"), music: root)
+        let old = try save(name)
+        var slow: CheckedContinuation<Void, Never>?
+        let recordings = RecentRecordings(files: files, log: nil, queue: nil) { file in
+            if file.lastPathComponent == self.name {
+                await withCheckedContinuation { slow = $0 }
+            }
+            return 1
+        }
+        let station = BridgeStation(
+            queue: nil, recordings: recordings, keepAwake: { _ in }, disconnect: {},
+            watch: { _ in })
+        let first = Task { await station.refresh() }
+        try await settle { slow != nil }
+        try FileManager.default.removeItem(at: old)
+        let new = try save("2026-01-03 03.04.05.ogg")
+        await station.refresh()
+        slow?.resume()
+        await first.value
+        #expect(station.recent.map(\.file.lastPathComponent) == [new.lastPathComponent])
+    }
+
+    @Test func keepsOneWaitForTheHintAndReleasingEndsIt() async throws {
+        var waits = 0
+        var started = 0
+        let station = BridgeStation(
+            queue: nil, recordings: nil, keepAwake: { _ in },
+            wait: { _ in
+                started += 1
+                waits += 1
+                defer { waits -= 1 }
+                try await Task.sleep(for: .seconds(60))
+            }, disconnect: {},
+            watch: { send in
+                for _ in 0..<5 { send(.connectionLost) }
+                try await Task.sleep(for: .seconds(60))
+            })
+        await station.start()
+        try await settle { started == 6 && waits == 1 }
+        await station.release()
+        try await settle { waits == 0 }
+    }
+
     @Test func aBlockedProgramNeverWatches() async throws {
         let (station, _, _) = try station()
         station.block(Problem(title: .notStarted, remedy: nil))
+        _ = try save(name)
+        await station.refresh()
+        await station.retry(try #require(station.recent.first))
+        station.retry()
+        station.reconnect()
         try await Task.sleep(for: .milliseconds(20))
         #expect(watches == 0)
+        #expect(app.notes.isEmpty)
+        #expect(app.transcribedFiles.isEmpty)
+        #expect(!station.canRetryNotes)
         #expect(station.status.appearance == .attention)
         #expect(station.status.action == nil)
         #expect(!station.canRelease)
