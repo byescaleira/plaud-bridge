@@ -19,7 +19,7 @@ A demonstration copy with the real panel, invented recordings, a silent player a
 | macOS opens the recordings already saved | All five, for playback and for the waveform. Opened without playing |
 | `scripts/install.sh` with a swap that fails | The previous app is back. Simulated in a temporary folder |
 | `scripts/build.sh` with a certificate required and a local signature asked for | Refuses |
-| Open with a click, close with Esc and with a click outside, keyboard, VoiceOver, Reduce Motion, Increase Contrast | Not run yet |
+| Keyboard, VoiceOver, Reduce Motion, Increase Contrast | Not run yet |
 
 ## The first version, with a menu (2026-12-15)
 
@@ -41,7 +41,8 @@ A demonstration copy with the real panel, invented recordings, a silent player a
 | --- | --- | --- |
 | Install with the certificate | Icon in the menu bar, requests from macOS once | Installed in `/Applications` with a valid signature and registered to open at login. It connected to the recorder 11 s after it started searching (macOS Bluetooth log). Rafael confirmed that it worked; which requests macOS made was not noted |
 | Panel and icon on a light and a dark menu bar, and with VoiceOver | Readable, and the state is spoken | Not run yet |
-| Listen to a recording | Sound, position and jump | Not run yet |
+| Open the panel with a click and close it with Esc | Opens and closes; the animation stops | Confirmed by Rafael on 2026-12-15. With the panel closed, 0% of the processor for one minute |
+| Listen to a recording | Sound, position and jump | Rafael confirmed the sound on 2026-12-15. The jump was not confirmed separately |
 | Notification of a real note | Silent, and the click opens OpenWhispr | Not run yet |
 | Recording longer than 5 minutes | The Mac does not end the connection; one note | Not run yet. Rafael prefers not to record only for the test; to be checked with the next long recording he needs |
 | Short recording | One note, without a click | Not run yet |

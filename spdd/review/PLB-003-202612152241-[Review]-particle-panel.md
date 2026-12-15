@@ -21,7 +21,7 @@
 | 2 | importante | Gravação de 0 byte na lista do gravador fecharia o programa, por divisão por zero | Feito, com teste |
 | 3 | importante | Leituras cruzadas da lista e espera única de 2 minutos sem teste | Feito |
 | 4 | importante | "Tentar de novo" tira o aviso quando a fila está vazia, sem constar do canvas | Escrito no canvas |
-| 5 | importante | Esc usa o fechamento do SwiftUI, sem prova de que fecha o painel da barra | Conferir com o Rafael |
+| 5 | importante | Esc usa o fechamento do SwiftUI, sem prova de que fecha o painel da barra | Feito: o Rafael confirmou no app instalado |
 | 6 | importante | Sem prova de que o macOS abre os arquivos salvos | Feito: abre as cinco gravações reais |
 | 7 | importante | A onda não aceita teclado, e o VoiceOver a lê mesmo sem nada para mover | Feito: setas na gravação atual; nas outras, fica fora da leitura |
 | 8 | importante | A linha que está chegando não diz a porcentagem ao VoiceOver | Feito |
@@ -32,4 +32,4 @@
 
 ## Cenários sem prova
 
-Abrir com clique, Esc, clicar fora, teclado, VoiceOver, "Reduzir movimento" e "Aumentar contraste" no painel da barra, e tudo o que depende do gravador: ver `docs/evidence/PLB-003/qa.md`.
+Teclado, VoiceOver, "Reduzir movimento" e "Aumentar contraste" no painel da barra, e tudo o que depende do gravador: ver `docs/evidence/PLB-003/qa.md`.
