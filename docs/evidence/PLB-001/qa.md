@@ -47,13 +47,13 @@ Run with `scripts/run.sh watch`, at commit 12131b4.
 | Waits, then connects by itself | Connected at 19:44:39, after Rafael closed the Plaud apps on the iPhone and on the Mac |
 | A new recording with the connection open | Started at 19:44:58, 17.3 s long, saved at 19:45:34 without any action. `afinfo` reads 17.28 s and `ffmpeg` decodes it without errors |
 | A recording already in `~/Music/Plaud` | Left alone |
-| A recording longer than 2 minutes | Not run. Rafael will use a real meeting for it |
+| A recording longer than 2 minutes | Passed, with the phase 2 build at commit 1529fd3: 373.7 s, 1,594,880 bytes, received at 67 kB per second. `ffmpeg` decodes the whole file without errors |
 | Battery use with the connection open | Not measured |
 
 ## What we learned about the connection (2026-12-15)
 
 The Note Pro shows up in Bluetooth as two devices with different identifiers. One sends the full announcement, with the serial and the protocol, and is the recorder. The other sends only the name, all the time, and is probably the Find My beacon.
 
-- The full announcement was seen only for short periods, from a few seconds to about 95 seconds, after Rafael closed the Plaud app on the iPhone and after our own program disconnected. What starts and ends it is not confirmed.
+- The full announcement was seen only for short periods, from a few seconds to about 95 seconds, after Rafael closed the Plaud app on the iPhone and after our own program disconnected. The cause was found during phase 2: the Plaud app on the iPhone holds the recorder in the background (see the PLB-002 record).
 - A build that accepted the name-only device connected to it and got no answer to the account signature. That was the wrong device, so the change was undone.
 - While Rafael was recording, one list request got no answer within 15 s.

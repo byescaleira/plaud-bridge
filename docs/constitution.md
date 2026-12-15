@@ -10,7 +10,7 @@ The non-negotiable rules of this repository. They hold for every change, by any 
 4. **Only Rafael's own recorder.** The bridge connects only to a recorder already bound to the account that signed in.
 5. **Credentials stay in the Keychain.** No token, signature, key, serial number or user id in the repository, in a log or in a plain file.
 6. **Recordings stay on the Mac.** No audio and no transcript leaves the machine through this project. No recording enters the repository.
-7. **Network.** The only host the project contacts is Plaud's own, only to obtain the device identity, and never to upload.
+7. **Network.** The only remote host the project contacts is Plaud's own, only to obtain the device identity, and never to upload. On this Mac it may also contact OpenWhispr, only on 127.0.0.1.
 8. **Code.** Zero comments, zero warnings, Swift Testing for all protocol and crypto logic.
 9. **Verification.** Protocol code is tested with fixtures before it talks to the recorder. Never claim to have verified what was not verified on the real device.
 10. **Human approval.** Push and merge to `main`, push to `development`, tags, releases and changing the repository's visibility only with Rafael's ok, each time.

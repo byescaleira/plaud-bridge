@@ -26,6 +26,10 @@ enum BridgeError: Error, Equatable {
     case keysAlreadyRequested
     case accountRequest(String)
     case unreadableAudio(String)
+    case openWhisprNotOpen
+    case openWhisprNotSupported
+    case openWhisprRefused(String)
+    case deliveryFailed
 
     var exitCode: Int32 {
         switch self {
@@ -35,6 +39,7 @@ enum BridgeError: Error, Equatable {
         case .signInCancelled: 5
         case .accountRefused: 6
         case .downloadIncomplete: 7
+        case .openWhisprNotOpen: 8
         case .usage: 64
         default: 1
         }
@@ -43,7 +48,7 @@ enum BridgeError: Error, Equatable {
     var message: String {
         switch self {
         case .usage:
-            "Usage: plaud-bridge scan | identity --synced | list | download <number> | watch"
+            "Usage: plaud-bridge scan | identity --synced | list | download <number> | watch | deliver"
         case .recorderNotFound:
             "No Plaud recorder found. Close the Plaud apps and wake the recorder."
         case .unsupportedProtocol(let version): "Unsupported protocol \(version)."
@@ -78,6 +83,11 @@ enum BridgeError: Error, Equatable {
             "The keys were already requested once and the answer was lost. Not asking again."
         case .accountRequest(let reason): "Plaud did not complete the request: \(reason)."
         case .unreadableAudio(let reason): "The audio failed the integrity check: \(reason)."
+        case .openWhisprNotOpen: "OpenWhispr is not open. Open it and try again."
+        case .openWhisprNotSupported:
+            "This version of OpenWhispr is not supported. Recordings are still saved."
+        case .openWhisprRefused(let reason): reason
+        case .deliveryFailed: "Some recordings have no note yet. Run deliver to try again."
         }
     }
 
