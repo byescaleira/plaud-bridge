@@ -101,7 +101,7 @@ classDiagram
 
 ## Operations
 
-1. **Advertisement:** `parse(manufacturerData) -> Advertisement?`. Confere o fabricante 0x005D; lê três campos com tamanho na frente (modelo, versão, série) e depois a versão do protocolo em dois bytes. Todo inteiro é little-endian. Dado curto ou incoerente devolve nulo. Cobre: `scan` e protocolo diferente de 20.
+1. **Advertisement:** `parse(manufacturerData) -> Advertisement?`. Confere o fabricante 0x005D; lê três campos com tamanho na frente (modelo, versão, série) pula um byte de função desconhecida (0x44 no aparelho do Rafael) e lê a versão do protocolo em dois bytes. Todo inteiro é little-endian. Dado curto ou incoerente devolve nulo. Cobre: `scan` e protocolo diferente de 20.
 2. [P] **Packets:** monta só cinco mensagens: blocos da assinatura (0xFE10, até 100 bytes por bloco), apresentação (1), lista (26), início do download (28) e parada (29). A apresentação leva o id da conta preenchido com "0" até 32 caracteres. Não existe construtor genérico público que aceite um número de comando. Verificação: `scripts/test.sh`.
 3. [P] **SecureSession:** `open(secret, privateKey)` abre o segredo com RSA PKCS#1 v1.5, separa chave (32), nonce (12) e dado adicional (12) e exige que o resto confira com "PLAUD.AI". `seal(packet)` numera a partir de 2 e cifra com ChaCha20-Poly1305; `unseal(data)` descarta número repetido ou menor e pacote que não autentica. Verificação: `scripts/test.sh`.
 4. **RecordingList:** `append(packet)` junta respostas até o total anunciado, com 10 bytes por entrada (início, tamanho e dois bytes ignorados), sem repetir gravação. Cobre: `list`.

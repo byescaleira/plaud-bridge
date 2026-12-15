@@ -9,7 +9,7 @@ struct AdvertisementTests {
 
     private func advertisement(version: UInt16 = 20, serial: Data = serial) -> Data {
         Data([0x5D, 0x00, 2, 0x73, 0x03, 4, 0x56, 4, 0, 1, UInt8(serial.count)]) + serial
-            + littleEndian(version) + Data([4, 1, 1])
+            + Data([0x44]) + littleEndian(version) + Data([4, 1, 1])
     }
 
     @Test func readsModelFirmwareAndProtocol() throws {
@@ -29,7 +29,7 @@ struct AdvertisementTests {
 
     @Test func rejectsEveryTruncation() {
         let complete = advertisement()
-        for length in 0..<21 {
+        for length in 0..<22 {
             #expect(Advertisement.parse(complete.prefix(length)) == nil)
         }
     }

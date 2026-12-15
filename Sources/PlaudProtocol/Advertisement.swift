@@ -24,7 +24,7 @@ public struct Advertisement: Equatable, Sendable {
             let model = modelField.uint16(at: 0),
             let versionField = nextField(), versionField.count == 4,
             let serialField = nextField(), (8...10).contains(serialField.count),
-            let protocolVersion = manufacturerData.uint16(at: offset)
+            let protocolVersion = manufacturerData.uint16(at: offset + 1)
         else { return nil }
         let serial = serialField.map { String(format: "%02X", $0) }.joined()
         guard serial.hasPrefix(String(model)) else { return nil }

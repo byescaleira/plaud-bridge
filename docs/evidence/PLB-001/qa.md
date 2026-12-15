@@ -17,7 +17,7 @@ Never write a serial number, user id, token or key in this file.
 
 | Step | Expected | Result |
 | --- | --- | --- |
-| `scan` | Model 883, firmware 1.0.4, protocol 20 | Not run |
+| `scan` | Model 883, firmware 1.0.4, protocol 20 | Passed on 2026-12-15. The first try read protocol 5188: one byte between the serial and the protocol was missing from our layout. Fixed and repeated |
 | Sync everything in the Plaud app | Every recording in the app | Not run |
 | `identity --synced` | "Identity saved." | Not run |
 | Open the Plaud app | Still connects to the recorder | Not run |
