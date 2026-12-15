@@ -1,16 +1,40 @@
 import Foundation
 import PlaudProtocol
 
+enum WatchEvent: Equatable {
+    case searching
+    case connected
+    case connectionLost
+    case bluetoothOff
+    case downloading(position: Int, total: Int)
+    case downloadProgress(Recording, Double)
+    case downloadsFinished
+    case recordingRefused(BridgeError)
+
+    var terminalText: String? {
+        switch self {
+        case .searching: "Waiting for the recorder. Press Control-C to stop."
+        case .connected: "Connected. New recordings will be saved as they appear."
+        case .connectionLost: "Connection lost. Looking for the recorder again."
+        case .bluetoothOff: "Bluetooth is off. Waiting for it to come back."
+        case .downloading, .downloadProgress, .downloadsFinished: nil
+        case .recordingRefused(let error): error.message
+        }
+    }
+}
+
 struct RecordingWatch {
     var interval = Duration.seconds(3)
-    var silenceLimit = Duration.seconds(120)
+    var silenceLimit = Duration.seconds(1_800)
     let isConnected: @MainActor () -> Bool
     let connect: @MainActor () async throws -> Void
     let disconnect: @MainActor () async -> Void
     let list: @MainActor () async throws -> [Recording]
     let isSaved: @MainActor (Recording) -> Bool
-    let download: @MainActor (Recording) async throws -> Void
-    let report: @MainActor (String) -> Void
+    let download:
+        @MainActor (_ recording: Recording, _ progress: @MainActor (Double) -> Void) async throws ->
+            Void
+    let report: @MainActor (WatchEvent) -> Void
 
     func run() async throws {
         var previous: [Recording] = []
@@ -18,7 +42,7 @@ struct RecordingWatch {
         var lastAnswer = ContinuousClock.now
         var wasConnected = false
         var isWaitingForBluetooth = false
-        report("Waiting for the recorder. Press Control-C to stop.")
+        report(.searching)
         while true {
             try Task.checkCancellation()
             do {
@@ -28,22 +52,26 @@ struct RecordingWatch {
                     wasConnected = true
                     isWaitingForBluetooth = false
                     lastAnswer = .now
-                    report("Connected. New recordings will be saved as they appear.")
+                    report(.connected)
                 }
                 let recordings = try await list()
                 let ready = recordings.reversed().filter {
                     previous.contains($0) && !handled.contains($0.sessionID) && !isSaved($0)
                 }
                 previous = recordings
-                for recording in ready {
+                for (index, recording) in ready.enumerated() {
+                    report(.downloading(position: index + 1, total: ready.count))
                     do {
-                        try await download(recording)
+                        try await download(recording) {
+                            report(.downloadProgress(recording, $0))
+                        }
                         handled.insert(recording.sessionID)
                     } catch let error as BridgeError where error.concernsOneRecording {
                         handled.insert(recording.sessionID)
-                        report(error.message)
+                        report(.recordingRefused(error))
                     }
                 }
+                if !ready.isEmpty { report(.downloadsFinished) }
                 lastAnswer = .now
                 try await Task.sleep(for: interval)
             } catch BridgeError.timedOut
@@ -54,9 +82,7 @@ struct RecordingWatch {
                 continue
             } catch BridgeError.bluetoothUnavailable {
                 await disconnect()
-                if !isWaitingForBluetooth {
-                    report("Bluetooth is off. Waiting for it to come back.")
-                }
+                if !isWaitingForBluetooth { report(.bluetoothOff) }
                 isWaitingForBluetooth = true
                 wasConnected = false
                 try await Task.sleep(for: interval)
@@ -64,7 +90,7 @@ struct RecordingWatch {
                 where error.isRetryable || error == .downloadIncomplete
             {
                 await disconnect()
-                if wasConnected { report("Connection lost. Looking for the recorder again.") }
+                if wasConnected { report(.connectionLost) }
                 wasConnected = false
                 try await Task.sleep(for: interval)
             }

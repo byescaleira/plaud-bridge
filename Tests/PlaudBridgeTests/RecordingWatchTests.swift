@@ -12,7 +12,9 @@ private final class FakeRecorder {
     var saved: Set<UInt32> = []
     var forgetsSavedFiles = false
     var events: [String] = []
-    var messages: [String] = []
+    var seen: [WatchEvent] = []
+    var progress: [String] = []
+    var messages: [String] { seen.compactMap(\.terminalText) }
 
     func connect() throws {
         events.append("connect")
@@ -50,9 +52,14 @@ struct RecordingWatchTests {
         } isSaved: {
             recorder.saved.contains($0.sessionID)
         } download: {
+            $1(0.5)
             try recorder.download($0)
         } report: {
-            recorder.messages.append($0)
+            if case .downloadProgress(let recording, let fraction) = $0 {
+                recorder.progress.append("\(recording.sessionID) \(fraction)")
+            } else {
+                recorder.seen.append($0)
+            }
         }.run()
     }
 
@@ -60,6 +67,7 @@ struct RecordingWatchTests {
         recorder.lists = Array(repeating: .success([newer, older]), count: 4)
         await #expect(throws: CancellationError.self) { try await run() }
         #expect(recorder.events == ["connect", "download 1", "download 2"])
+        #expect(recorder.progress == ["1 0.5", "2 0.5"])
     }
 
     @Test func leavesSavedRecordingsAlone() async {
@@ -163,5 +171,33 @@ struct RecordingWatchTests {
                 "connect", "download 1", "disconnect", "connect", "download 1", "disconnect",
                 "connect",
             ])
+    }
+
+    @Test func reportsTheProgressOfSeveralDownloads() async {
+        recorder.downloads = [1: .unreadableAudio("x")]
+        recorder.lists = Array(repeating: .success([newer, older]), count: 3)
+        await #expect(throws: CancellationError.self) { try await run() }
+        #expect(
+            recorder.seen == [
+                .searching, .connected, .downloading(position: 1, total: 2),
+                .recordingRefused(.unreadableAudio("x")), .downloading(position: 2, total: 2),
+                .downloadsFinished,
+            ])
+    }
+
+    @Test func waitsThirtyMinutesBeforeGivingUpOnASilentRecorder() {
+        let watch = RecordingWatch {
+            true
+        } connect: {
+        } disconnect: {
+        } list: {
+            []
+        } isSaved: { _ in
+            true
+        } download: { _, _ in
+        } report: { _ in
+        }
+        #expect(watch.silenceLimit == .seconds(1_800))
+        #expect(watch.interval == .seconds(3))
     }
 }

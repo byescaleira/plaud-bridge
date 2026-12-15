@@ -86,7 +86,7 @@ struct Commands {
     }
 
     private func list() async throws {
-        try await link.connect(savedIdentity())
+        try await link.connect(store.required())
         let recordings = try await link.list()
         if recordings.isEmpty { print("The recorder has no recordings.") }
         for (index, recording) in recordings.enumerated() {
@@ -96,7 +96,7 @@ struct Commands {
     }
 
     private func download(_ number: Int) async throws {
-        let identity = try savedIdentity()
+        let identity = try store.required()
         let files = try RecordingFiles()
         try await link.connect(identity)
         let recordings = try await link.list()
@@ -107,11 +107,12 @@ struct Commands {
             print("Already downloaded: \(final.path)")
             return
         }
-        try await save(recording, identity: identity, files: files)
+        try await RecordingSaver(link: link, files: files) { print($0) }
+            .save(recording, identity: identity)
     }
 
     private func watch() async throws {
-        let identity = try savedIdentity()
+        let identity = try store.required()
         let files = try RecordingFiles()
         let queue = resumedQueue(files)
         let deliveries = Task {
@@ -122,21 +123,11 @@ struct Commands {
             }
         }
         defer { deliveries.cancel() }
-        try await RecordingWatch {
-            link.isReady
-        } connect: {
-            try await link.connect(identity)
-        } disconnect: {
-            await link.disconnect()
-        } list: {
-            try await link.list()
-        } isSaved: {
-            FileManager.default.fileExists(atPath: files.finalFile(for: $0).path)
-        } download: {
-            try await save($0, identity: identity, files: files)
-            queue?.add(files.finalFile(for: $0))
-        } report: {
-            print($0)
+        try await RecordingWatch(
+            link: link, identity: identity, files: files,
+            saver: RecordingSaver(link: link, files: files) { print($0) }, queue: queue
+        ) {
+            if let text = $0.terminalText { print(text) }
         }.run()
     }
 
@@ -150,7 +141,7 @@ struct Commands {
             print("Every recording was already delivered.")
             return
         }
-        let queue = DeliveryQueue(client: OpenWhisprClient(), log: log) { print($0) }
+        let queue = DeliveryQueue(client: OpenWhisprClient(), log: log, report: printEvent)
         files.forEach(queue.add)
         try await queue.deliverAll()
     }
@@ -160,53 +151,13 @@ struct Commands {
             print("The list of delivered recordings could not be read. Recordings are still saved.")
             return nil
         }
-        let queue = DeliveryQueue(client: OpenWhisprClient(), log: log) { print($0) }
+        let queue = DeliveryQueue(client: OpenWhisprClient(), log: log, report: printEvent)
         queue.resume(from: files)
         return queue
     }
 
-    private func save(
-        _ recording: Recording, identity: DeviceIdentity, files: RecordingFiles
-    ) async throws {
-        try await receive(recording, identity: identity, files: files)
-        let duration = try files.finish(
-            recording, privateKey: DevicePrivateKey(pem: identity.privateKeyPEM))
-        let seconds = duration.formatted(.number.precision(.fractionLength(1)))
-        print("Saved \(files.finalFile(for: recording).path) (\(seconds) s)")
-    }
-
-    private func receive(
-        _ recording: Recording, identity: DeviceIdentity, files: RecordingFiles
-    ) async throws {
-        let partial = try files.openPartial(for: recording)
-        defer { try? partial.handle.close() }
-        let transfer = ResumingTransfer(byteCount: recording.byteCount) {
-            if !link.isReady { try await link.connect(identity) }
-        } download: { position, receive in
-            try await link.download(recording, from: position, receive: receive)
-        }
-        let start = ContinuousClock.now
-        var received = 0
-        var reported = 0
-        try await transfer.run(from: partial.position) { chunk in
-            try partial.handle.write(contentsOf: chunk)
-            received += chunk.count
-            let tenth = (partial.position + received) * 10 / recording.byteCount
-            if tenth > reported {
-                reported = tenth
-                print("\(tenth * 10)%")
-            }
-        }
-        let elapsed = start.duration(to: .now) / .seconds(1)
-        if received > 0, elapsed > 0 {
-            let rate = Int(Double(received) / elapsed)
-            print("Received at \(rate.formatted(.byteCount(style: .file))) per second")
-        }
-    }
-
-    private func savedIdentity() throws -> DeviceIdentity {
-        guard let identity = try store.load() else { throw BridgeError.noIdentity }
-        return identity
+    private func printEvent(_ event: DeliveryEvent) {
+        if let text = event.terminalText { print(text) }
     }
 }
 

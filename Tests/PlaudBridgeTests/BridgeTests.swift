@@ -43,6 +43,17 @@ struct BridgeTests {
         #expect(!BridgeError.accountRefused(1).isRetryable)
     }
 
+    @Test func startingOverKeepsWhoeverIsWaiting() async throws {
+        let mailbox = Mailbox<Int>()
+        mailbox.send(1)
+        mailbox.reset()
+        let waiting = Task { try await mailbox.next(within: .seconds(5)) }
+        try await Task.sleep(for: .milliseconds(20))
+        mailbox.reset()
+        mailbox.send(2)
+        #expect(try await waiting.value == 2)
+    }
+
     @Test func mailboxDeliversTimesOutAndFails() async throws {
         let mailbox = Mailbox<Int>()
         mailbox.send(1)
@@ -56,6 +67,18 @@ struct BridgeTests {
         await #expect(throws: BridgeError.disconnected) {
             try await mailbox.next(within: .seconds(1))
         }
+    }
+
+    @Test func stopsWaitingWhenCancelled() async throws {
+        let mailbox = Mailbox<Int>()
+        let start = ContinuousClock.now
+        let waiting = Task { try await mailbox.next(within: .seconds(60)) }
+        try await Task.sleep(for: .milliseconds(10))
+        waiting.cancel()
+        await #expect(throws: CancellationError.self) { try await waiting.value }
+        #expect(start.duration(to: .now) < .seconds(3))
+        mailbox.send(1)
+        #expect(try await mailbox.next(within: .seconds(1)) == 1)
     }
 }
 

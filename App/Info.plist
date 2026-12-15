@@ -8,6 +8,11 @@
 	<string>plaud-bridge</string>
 	<key>CFBundleIdentifier</key>
 	<string>com.byescaleira.plaud-bridge</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>pt-BR</string>
+	</array>
 	<key>CFBundleName</key>
 	<string>plaud-bridge</string>
 	<key>CFBundlePackageType</key>

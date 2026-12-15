@@ -59,6 +59,11 @@ struct IdentitySetupTests {
         }
     }
 
+    @Test func anEmptyRecordingNeverDividesByZero() {
+        #expect(RecordingSaver.percent(0, of: 0) == 0)
+        #expect(RecordingSaver.percent(63, of: 100) == 63)
+    }
+
     @Test func savesOnceAndNeverAsksAgain() async throws {
         let account = FakeAccount(keys: .success(try keysResponse()))
         #expect(try await setup(account).run() == .saved)

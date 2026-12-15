@@ -22,12 +22,13 @@ Ferramenta de Mac que baixa as gravações do Plaud Note Pro do Rafael direto po
 ## Comandos
 
 - **Testes e formatação:** `scripts/test.sh`
-- **App com assinatura local:** `scripts/build.sh`, que deixa `.build/plaud-bridge.app`
+- **Montar o app:** `scripts/build.sh`, que assina com o certificado quando ele existe e deixa `.build/plaud-bridge.app`
 - **Rodar com a saída no terminal:** `scripts/run.sh <comando>`
+- **Instalar em `/Applications` e abrir na barra de menus:** `scripts/install.sh`, só com o Rafael presente; exige o certificado de desenvolvimento da Apple
 
 `identity --synced` fala com a conta do Rafael e pede as chaves uma única vez: só com ele presente.
 
-`deliver`, e o `watch` com o OpenWhispr aberto, criam notas de verdade no app do Rafael: só com ele presente.
+`deliver`, e o `watch` ou a barra de menus com o OpenWhispr aberto, criam notas de verdade no app do Rafael: só com ele presente.
 
 ## Git flow
 
