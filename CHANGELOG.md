@@ -8,3 +8,4 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - Project structure: constitution, roadmap, decisions and the SPDD index.
 - PolyForm Noncommercial 1.0.0 license.
+- `scan`, `identity --synced`, `list` and `download` commands for a Plaud Note Pro over Bluetooth. Tested with made-up data only.

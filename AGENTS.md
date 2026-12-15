@@ -21,7 +21,11 @@ Ferramenta de Mac que baixa as gravações do Plaud Note Pro do Rafael direto po
 
 ## Comandos
 
-Ainda não há código. Os comandos de build e teste entram com a PLB-001.
+- **Testes e formatação:** `scripts/test.sh`
+- **App com assinatura local:** `scripts/build.sh`, que deixa `.build/plaud-bridge.app`
+- **Rodar com a saída no terminal:** `scripts/run.sh <comando>`
+
+`identity --synced` fala com a conta do Rafael e pede as chaves uma única vez: só com ele presente.
 
 ## Git flow
 

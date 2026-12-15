@@ -7,27 +7,42 @@
 ![Platform](https://img.shields.io/badge/platform-macOS-a9a8a3?labelColor=232227)
 ![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial-62626a?labelColor=232227)
 
-**plaud-bridge will bring recordings from a Plaud Note Pro to the Mac over Bluetooth and hand them to OpenWhispr, which transcribes them locally.** It is for Rafael's own recorder.
-
-## What it is for
-
-The recorder normally sends its audio through the Plaud app and Plaud's cloud. This project aims for a direct path: recorder, Mac, local transcription. Plaud's service is still needed once, to obtain the identity the recorder asks for.
+**plaud-bridge downloads recordings from a Plaud Note Pro to the Mac over Bluetooth, decrypts them and saves them as audio files.** It is for people who own the recorder and want the audio on their own machine. A later phase hands each recording to OpenWhispr, which transcribes locally.
 
 ## Status
 
-Under construction. There is no code yet: the first change is being analyzed.
+Under construction. The code passes its tests with made-up data and has not been tried on a real recorder yet.
 
 | | |
 | --- | --- |
-| Owner | Rafael Escaleira |
-| Runs on | macOS |
-| Recorder | Plaud Note Pro |
+| Runs on | macOS 26 or later |
+| Built with | Swift 6, no external dependencies |
+| Recorder | Plaud Note Pro that announces protocol 20 |
+
+## Features
+
+- **Read-only on the recorder.** There is no command to delete recordings, change settings or update firmware.
+- **Audio stays on the Mac.** Plaud's service is contacted only once, to get the identity the recorder asks for.
+- **Credentials in the Keychain.** The account token is never written to disk.
+- **Checked files.** A recording is delivered only with the exact size and every audio page intact.
+
+## Getting started
+
+You need Xcode 27, a recorder already paired with your Plaud account, and the Plaud apps closed.
+
+1. Run the tests and build the app: `scripts/test.sh`, then `scripts/build.sh`.
+2. Find the recorder: `scripts/run.sh scan`.
+3. Sync every recording in the Plaud app, then get the identity: `scripts/run.sh identity --synced`.
+4. List and download: `scripts/run.sh list`, then `scripts/run.sh download 1`. Files go to `~/Music/Plaud`.
+
+**Read this before step 3.** It asks Plaud for the key pair of your recorder. Nobody has documented whether Plaud returns the existing pair or creates a new one. A new pair could make older recordings unreadable or force you to pair the Plaud app again. The program asks only once.
 
 ## Documents
 
 - [Roadmap](docs/roadmap.md): the phases
 - [Constitution](docs/constitution.md): the rules that always hold
 - [All documents](docs/README.md)
+- [Third-party notices](THIRD_PARTY.md)
 
 ## License
 
