@@ -6,3 +6,6 @@ Ideas outside the current phase. Nothing here is approved.
 - Keep speaker labels: the local OpenWhispr request returns plain text only.
 - Split a long transcript into paragraphs: it comes back as one block.
 - Check whether firmware 1.1.6 still uses protocol 20 before updating the recorder.
+- Find out why the connection to the recorder drops now and then; `watch` comes back by itself.
+- Measure the recorder's battery use with the connection open all day.
+- Confirm a recording of an hour or more on the recorder.
