@@ -11,6 +11,7 @@ public enum OggValidator {
         var offset = 0
         var page = 0
         var preSkip = 0
+        var audioStream: UInt32?
         var lastSample: UInt64 = 0
         while offset < file.count {
             guard let header = file.slice(at: offset, count: 27),
@@ -18,7 +19,7 @@ public enum OggValidator {
                 let segmentCount = header.byte(at: 26),
                 let segments = file.slice(at: offset + 27, count: Int(segmentCount)),
                 let low = header.uint32(at: 6), let high = header.uint32(at: 10),
-                let expected = header.uint32(at: 22)
+                let stream = header.uint32(at: 14), let expected = header.uint32(at: 22)
             else { throw ProtocolError.corruptedAudio(page: page) }
             let bodyStart = 27 + Int(segmentCount)
             let pageSize = bodyStart + segments.reduce(0) { $0 + Int($1) }
@@ -34,9 +35,10 @@ public enum OggValidator {
                     let skip = bytes.uint16(at: bodyStart + 10)
                 else { throw ProtocolError.corruptedAudio(page: page) }
                 preSkip = Int(skip)
+                audioStream = stream
             }
             let sample = UInt64(low) | UInt64(high) << 32
-            if sample != .max { lastSample = max(lastSample, sample) }
+            if stream == audioStream, sample != .max { lastSample = max(lastSample, sample) }
             offset += pageSize
             page += 1
         }

@@ -71,6 +71,11 @@ struct RecordingFileTests {
         #expect(try OggValidator.duration(of: oggFixture(pages: 3)) == 3)
     }
 
+    @Test func measuresOnlyTheAudioStream() throws {
+        let file = oggFixture(pages: 3, companionSample: 480_000)
+        #expect(try OggValidator.duration(of: file) == 3)
+    }
+
     @Test func rejectsCorruptedAndTruncatedFiles() {
         var corrupted = oggFixture()
         corrupted[corrupted.count - 1] ^= 1

@@ -26,10 +26,22 @@ Never write a serial number, user id, token or key in this file.
 | `list` again | The recording is still on the recorder | Not run |
 | `download` of a long recording | Completes; note the speed | Not run |
 
-## Open problem (2026-12-15)
+## First download (2026-12-15)
+
+Done with a temporary build, outside the repository, that uses this code but connects once, keeps the connection open and repeats the list. The `download` command itself has not passed this test yet.
+
+| Check | Result |
+| --- | --- |
+| List with the connection open | Empty until the recording stopped, then one recording of 77,824 bytes |
+| Download | 100% in about 2 s, at 58 kB per second |
+| File | Opus, mono. `afinfo` reads 18.0 s and `ffmpeg` decodes it without errors, with sound (mean -15.5 dB). Nobody has listened to it yet |
+| List after the download | The recording is still on the recorder |
+| Duration shown by our code | 18.36 s, wrong: Plaud adds a second stream to the file and we counted its time. Fixed, with a test |
+
+## What we learned about the connection (2026-12-15)
 
 The Note Pro shows up in Bluetooth as two devices with different identifiers. One sends the full announcement, with the serial and the protocol, and is the recorder. The other sends only the name, all the time, and is probably the Find My beacon.
 
-- After the first successful `list`, the full announcement was missing from every search.
-- A build that accepted the name-only device connected to it, sent the account signature and got no answer. That was the wrong device, so the change was undone.
-- In a listen-only record, the full announcement was present from 19:24:48 to 19:26:23 and absent for the rest of 19:12 to 19:27. In that period Rafael opened the Plaud app, closed it, waited a minute and made a short recording. The exact time of each step was not noted, so what starts and ends the announcement is not confirmed.
+- The full announcement was seen only for short periods, from a few seconds to about 95 seconds, after Rafael closed the Plaud app on the iPhone and after our own program disconnected. What starts and ends it is not confirmed.
+- A build that accepted the name-only device connected to it and got no answer to the account signature. That was the wrong device, so the change was undone.
+- While Rafael was recording, one list request got no answer within 15 s.

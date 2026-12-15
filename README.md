@@ -11,7 +11,7 @@
 
 ## Status
 
-Under construction. The code passes its tests with made-up data and has not been tried on a real recorder yet.
+Under construction. One short recording has been downloaded from a real Note Pro with a test build that keeps the connection open. The published commands connect once per call and often miss the recorder, which announces itself only for a short time.
 
 | | |
 | --- | --- |

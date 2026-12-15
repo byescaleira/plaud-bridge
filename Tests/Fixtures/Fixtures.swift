@@ -92,12 +92,15 @@ package func audioPacket(_ recording: Recording, offset: UInt32, _ chunk: Data) 
             + Data([UInt8(chunk.count)]) + chunk)
 }
 
-package func oggFixture(pages: Int = 3) -> Data {
+package func oggFixture(pages: Int = 3, companionSample: UInt32? = nil) -> Data {
     let head =
         Data("OpusHead".utf8) + Data([1, 1]) + littleEndian(UInt16(312))
         + littleEndian(UInt32(16_000)) + Data([0, 0, 0])
     var file = oggPage(head, index: 0, sample: 0)
     file += oggPage(Data("OpusTags".utf8) + Data(repeating: 0, count: 8), index: 1, sample: 0)
+    if let companionSample {
+        file += oggPage(Data("PLAUD.AI".utf8), index: 0, sample: companionSample, stream: 8)
+    }
     for page in 0..<pages {
         let body = Data((0..<500).map { UInt8(($0 + page) % 251) })
         file += oggPage(body, index: UInt32(page + 2), sample: UInt32(312 + 48_000 * (page + 1)))
@@ -105,11 +108,11 @@ package func oggFixture(pages: Int = 3) -> Data {
     return file
 }
 
-private func oggPage(_ body: Data, index: UInt32, sample: UInt32) -> Data {
+private func oggPage(_ body: Data, index: UInt32, sample: UInt32, stream: UInt32 = 7) -> Data {
     let lacing = [UInt8](repeating: 255, count: body.count / 255) + [UInt8(body.count % 255)]
     let start =
         Data("OggS".utf8) + Data([0, 0]) + littleEndian(sample) + littleEndian(UInt32(0))
-        + littleEndian(UInt32(7)) + littleEndian(index)
+        + littleEndian(stream) + littleEndian(index)
     let end = Data([UInt8(lacing.count)] + lacing) + body
     let checksum = OggValidator.checksum(start + Data(count: 4) + end)
     return start + littleEndian(checksum) + end

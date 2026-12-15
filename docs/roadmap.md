@@ -2,7 +2,7 @@
 
 | Phase | Change | Delivers | State |
 | --- | --- | --- | --- |
-| 1 | PLB-001 | Download a recording from the Note Pro to the Mac over Bluetooth, decrypted | Code written, waiting for the test on the recorder |
+| 1 | PLB-001 | Download a recording from the Note Pro to the Mac over Bluetooth, decrypted | Short recording downloaded with a test build that keeps the connection open; the commands still need that change |
 | 2 | — | Hand each new recording to OpenWhispr, which transcribes locally and creates the note | Not started |
 | 3 | — | Run on its own in the menu bar: notice the recorder, fetch what is new | Not started |
 
