@@ -48,7 +48,7 @@ A demonstration copy with the real panel, invented recordings, a silent player a
 | Release, use the Plaud app, reconnect | The Plaud app connects; the Mac comes back | Not run yet |
 | Close and open the lid | Comes back by itself | Not run yet |
 | Restart the Mac | The app opens by itself | Not run yet |
-| Install again | macOS asks for nothing | Not run yet |
+| Install again | macOS asks for nothing | The panel version replaced the first one at 22:42:22 on 2026-12-15 and was connected to the recorder 1 s later (macOS Bluetooth log), so no request held it. Rafael has not said whether any appeared |
 | Waiting while connected, panel closed, for 10 minutes | Less than 1% of the processor and 150 MB | Not run yet |
 | Recorder's battery over one day | Measured | Not run yet |
 
