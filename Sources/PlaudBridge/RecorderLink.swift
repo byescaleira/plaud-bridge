@@ -18,11 +18,11 @@ final class RecorderLink: NSObject {
 
     private lazy var central = CBCentralManager(delegate: self, queue: .main)
     private let states = Mailbox<CBManagerState>()
-    private let sightings = Mailbox<Advertisement>()
+    private let sightings = Mailbox<Sighting>()
     private let steps = Mailbox<Step>()
     private let packets = Mailbox<Data>()
     private let closings = Mailbox<Bool>()
-    private var seen: [String: CBPeripheral] = [:]
+    private var seen: [UUID: CBPeripheral] = [:]
     private var peripheral: CBPeripheral?
     private var writer: CBCharacteristic?
     private var session: SecureSession?
@@ -32,17 +32,17 @@ final class RecorderLink: NSObject {
     func scan() async throws -> Advertisement {
         try await startScan()
         defer { central.stopScan() }
-        return try await nextSighting(before: .now + .seconds(40))
+        return try await nextAdvertisement(before: .now + .seconds(40))
     }
 
     func scanForOnlyRecorder() async throws -> Advertisement {
         try await startScan()
         defer { central.stopScan() }
-        let found = try await nextSighting(before: .now + .seconds(40))
+        let found = try await nextAdvertisement(before: .now + .seconds(40))
         let end = ContinuousClock.now + .seconds(8)
         do {
             while true {
-                let other = try await nextSighting(before: end)
+                let other = try await nextAdvertisement(before: end)
                 guard other.serial == found.serial else { throw BridgeError.severalRecorders }
             }
         } catch BridgeError.recorderNotFound {
@@ -50,19 +50,34 @@ final class RecorderLink: NSObject {
         }
     }
 
-    private func scan(for serial: String) async throws -> Advertisement {
+    private func find(_ serial: String, known: UUID?) async throws -> CBPeripheral {
         try await startScan()
         defer { central.stopScan() }
-        let end = ContinuousClock.now + .seconds(40)
-        var sawAnother = false
+        let start = ContinuousClock.now
+        var choice = RecorderChoice(serial: serial, known: known)
+        var found: UUID?
         do {
-            while true {
-                let found = try await nextSighting(before: end)
-                if found.serial == serial { return found }
-                sawAnother = true
+            while found == nil {
+                let limit = choice.onlyCandidate == nil ? 40 : 10
+                found = try choice.accept(
+                    await nextSighting(before: start + .seconds(limit)))
             }
-        } catch BridgeError.recorderNotFound where sawAnother {
-            throw BridgeError.anotherRecorder
+        } catch BridgeError.recorderNotFound {
+            found = choice.onlyCandidate
+        }
+        guard let found, let peripheral = seen[found] else {
+            throw choice.sawAnother ? BridgeError.anotherRecorder : .recorderNotFound
+        }
+        return peripheral
+    }
+
+    private func nextAdvertisement(
+        before end: ContinuousClock.Instant
+    ) async throws -> Advertisement {
+        while true {
+            if case .announced(let advertisement, _) = try await nextSighting(before: end) {
+                return advertisement
+            }
         }
     }
 
@@ -76,7 +91,7 @@ final class RecorderLink: NSObject {
 
     private func nextSighting(
         before end: ContinuousClock.Instant
-    ) async throws -> Advertisement {
+    ) async throws -> Sighting {
         let remaining = ContinuousClock.now.duration(to: end)
         guard remaining > .zero else { throw BridgeError.recorderNotFound }
         do {
@@ -86,19 +101,20 @@ final class RecorderLink: NSObject {
         }
     }
 
-    func connect(_ identity: DeviceIdentity) async throws {
+    func connect(_ identity: DeviceIdentity, known: UUID?) async throws -> UUID {
         await disconnect()
-        let found = try await scan(for: identity.serial)
-        guard found.isSupported else {
-            throw BridgeError.unsupportedProtocol(found.protocolVersion)
-        }
-        guard let peripheral = seen[found.serial] else { throw BridgeError.recorderNotFound }
+        let peripheral = try await find(identity.serial, known: known)
         self.peripheral = peripheral
         do {
             try await openChannel(to: peripheral)
-            try await unlock(identity)
+            do {
+                try await unlock(identity)
+            } catch BridgeError.timedOut {
+                throw BridgeError.unlockTimedOut
+            }
             try await shakeHands(identity)
             isReady = true
+            return peripheral.identifier
         } catch {
             await disconnect()
             throw error
@@ -183,7 +199,11 @@ final class RecorderLink: NSObject {
         packets.reset()
         peripheral.delegate = self
         central.connect(peripheral)
-        try await wait(for: .connected)
+        do {
+            try await wait(for: .connected, within: .seconds(30))
+        } catch BridgeError.timedOut {
+            throw BridgeError.connectionTimedOut
+        }
         peripheral.discoverServices([Self.service])
         try await wait(for: .services)
         guard let service = peripheral.services?.first(where: { $0.uuid == Self.service }) else {
@@ -276,8 +296,8 @@ final class RecorderLink: NSObject {
         }
     }
 
-    private func wait(for step: Step) async throws {
-        while try await steps.next(within: .seconds(15)) != step {}
+    private func wait(for step: Step, within limit: Duration = .seconds(15)) async throws {
+        while try await steps.next(within: limit) != step {}
     }
 
     private func finish(_ step: Step, _ error: (any Error)?) {
@@ -298,11 +318,14 @@ extension RecorderLink: CBCentralManagerDelegate {
         _ central: CBCentralManager, didDiscover peripheral: CBPeripheral,
         advertisementData: [String: Any], rssi: NSNumber
     ) {
-        guard let data = advertisementData[CBAdvertisementDataManufacturerDataKey] as? Data,
-            let advertisement = Advertisement.parse(data)
-        else { return }
-        seen[advertisement.serial] = peripheral
-        sightings.send(advertisement)
+        let data = advertisementData[CBAdvertisementDataManufacturerDataKey] as? Data
+        if let advertisement = data.flatMap(Advertisement.parse) {
+            seen[peripheral.identifier] = peripheral
+            sightings.send(.announced(advertisement, peripheral.identifier))
+        } else if peripheral.name?.hasPrefix("Plaud") == true {
+            seen[peripheral.identifier] = peripheral
+            sightings.send(.quiet(peripheral.identifier))
+        }
     }
 
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {

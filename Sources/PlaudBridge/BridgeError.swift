@@ -9,6 +9,8 @@ enum BridgeError: Error, Equatable {
     case bluetoothUnavailable
     case bluetoothDenied
     case timedOut
+    case connectionTimedOut
+    case unlockTimedOut
     case disconnected
     case interrupted
     case recorderNotBound
@@ -55,6 +57,8 @@ enum BridgeError: Error, Equatable {
         case .bluetoothDenied:
             "Allow plaud-bridge in System Settings > Privacy & Security > Bluetooth."
         case .timedOut: "The recorder did not answer in time."
+        case .connectionTimedOut: "The recorder is nearby but did not accept the connection."
+        case .unlockTimedOut: "The recorder did not answer the account signature in time."
         case .disconnected: "The recorder disconnected."
         case .interrupted: "The transfer was interrupted."
         case .recorderNotBound:
@@ -79,7 +83,9 @@ enum BridgeError: Error, Equatable {
 
     var isRetryable: Bool {
         switch self {
-        case .timedOut, .disconnected, .interrupted, .recorderNotFound: true
+        case .timedOut, .connectionTimedOut, .unlockTimedOut, .disconnected, .interrupted,
+            .recorderNotFound:
+            true
         default: false
         }
     }

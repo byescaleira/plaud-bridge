@@ -182,3 +182,41 @@ struct InstanceLockTests {
         try InstanceLock(folder: folder).release()
     }
 }
+
+struct RecorderChoiceTests {
+    private let mine = UUID()
+    private let other = UUID()
+
+    private func advertisement(_ serial: String, version: Int = 20) -> Advertisement {
+        Advertisement(model: 883, firmware: "1.0.4", serial: serial, protocolVersion: version)
+    }
+
+    @Test func acceptsTheSavedSerialAndIgnoresOthers() throws {
+        var choice = RecorderChoice(serial: "883A", known: nil)
+        #expect(try choice.accept(.announced(advertisement("883B"), other)) == nil)
+        #expect(choice.sawAnother)
+        #expect(try choice.accept(.announced(advertisement("883A"), mine)) == mine)
+    }
+
+    @Test func refusesAnotherProtocolBeforeConnecting() {
+        var choice = RecorderChoice(serial: "883A", known: mine)
+        #expect(throws: BridgeError.unsupportedProtocol(30)) {
+            try choice.accept(.announced(advertisement("883A", version: 30), mine))
+        }
+    }
+
+    @Test func acceptsTheKnownRecorderWithoutAFullAnnouncement() throws {
+        var choice = RecorderChoice(serial: "883A", known: mine)
+        #expect(try choice.accept(.quiet(other)) == nil)
+        #expect(choice.onlyCandidate == nil)
+        #expect(try choice.accept(.quiet(mine)) == mine)
+    }
+
+    @Test func acceptsAnUnknownQuietRecorderOnlyWhenAlone() throws {
+        var choice = RecorderChoice(serial: "883A", known: nil)
+        #expect(try choice.accept(.quiet(mine)) == nil)
+        #expect(choice.onlyCandidate == mine)
+        #expect(try choice.accept(.quiet(other)) == nil)
+        #expect(choice.onlyCandidate == nil)
+    }
+}
