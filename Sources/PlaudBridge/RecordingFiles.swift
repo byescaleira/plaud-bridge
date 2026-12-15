@@ -88,7 +88,7 @@ struct RecordingFiles {
         formatter("yyyy-MM-dd HH.mm.ss").string(from: recording.startedAt)
     }
 
-    static func title(of file: URL) -> String? {
+    static func startedAt(_ file: URL) -> Date? {
         guard file.pathExtension == "ogg" else { return nil }
         let name = file.deletingPathExtension().lastPathComponent
         let parser = formatter("yyyy-MM-dd HH.mm.ss")
@@ -96,6 +96,11 @@ struct RecordingFiles {
         guard let date = parser.date(from: name), parser.string(from: date) == name else {
             return nil
         }
+        return date
+    }
+
+    static func title(of file: URL) -> String? {
+        guard let date = startedAt(file) else { return nil }
         let titles = formatter("yyyy-MM-dd HH:mm")
         titles.timeZone = .gmt
         return titles.string(from: date)

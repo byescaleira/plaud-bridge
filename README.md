@@ -36,10 +36,23 @@ You need Xcode 27, a recorder already paired with your Plaud account, and the Pl
 2. Find the recorder: `scripts/run.sh scan`.
 3. Sync every recording in the Plaud app, then get the identity: `scripts/run.sh identity --synced`.
 4. List and download: `scripts/run.sh list`, then `scripts/run.sh download 1`. Files go to `~/Music/Plaud`.
-5. Or leave it waiting: `scripts/run.sh watch`. The Plaud app on the phone must not be connected to the recorder (see below). Record; each recording that is not in `~/Music/Plaud` yet is saved there. Stop it with Control-C to use the Plaud app again. The Mac does not sleep on its own while it runs.
-6. For notes, open OpenWhispr and choose a local model under Settings > Speech to Text. `watch` then creates a note for each recording it saves. For recordings that were already in `~/Music/Plaud`, stop `watch` and run `scripts/run.sh deliver`. If the Notes tab shows an introduction instead of your notes, press Get Started.
+5. For notes, open OpenWhispr and choose a local model under Settings > Speech to Text. If the Notes tab shows an introduction instead of your notes, press Get Started.
+6. Create an Apple Development certificate in Xcode, under Settings > Accounts > Manage Certificates. Then run `scripts/install.sh`. It installs the app in `/Applications` and opens it in the menu bar. Run it again to update.
 
-**If `watch` does not connect, the phone is probably holding the recorder.** The Plaud app stays connected in the background, and a connected recorder is invisible to the Mac. Turn off the Bluetooth permission of the Plaud app in the phone's settings, and turn it on again when you want to use that app.
+## In the menu bar
+
+The app opens with the Mac, waits for the recorder, saves each new recording in `~/Music/Plaud` and hands it to OpenWhispr. The menu follows the language of the Mac, in English or Brazilian Portuguese.
+
+- **The icon** shows whether the recorder is connected, being looked for, downloading or released, or whether something needs you.
+- **Latest recordings** shows the last five and whether each one has a note. Each one can be shown in Finder, and one without a note can be tried again.
+- **Release recorder** lets the Plaud app use the recorder. Choose Reconnect to bring it back. Restarting the app also reconnects.
+- **Open at login** turns the automatic start on or off.
+
+macOS asks for the Keychain and Bluetooth the first time. The Mac can sleep while the app waits; it stays awake only during a download or a transcription.
+
+The terminal still works while the menu bar app is closed: `scripts/run.sh watch` waits for recordings until Control-C, and `scripts/run.sh deliver` creates notes for recordings that were already saved.
+
+**If the recorder is never found, the phone is probably holding it.** The Plaud app stays connected in the background, and a connected recorder is invisible to the Mac. Turn off the Bluetooth permission of the Plaud app in the phone's settings, and turn it on again when you want to use that app. The Plaud app for Mac can open at login and compete for the recorder too; close it, or turn it off under System Settings > General > Login Items.
 
 **OpenWhispr has its own cloud backup.** It is off by default. If you turn it on, OpenWhispr copies these notes to its cloud too. plaud-bridge cannot tell whether it is on.
 

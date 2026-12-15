@@ -28,6 +28,7 @@ final class RecorderLink: NSObject {
     private var session: SecureSession?
 
     private(set) var isReady = false
+    var searchStarted: @MainActor () -> Void = {}
 
     func scan() async throws -> Advertisement {
         try await startScan()
@@ -68,6 +69,7 @@ final class RecorderLink: NSObject {
 
     private func startScan() async throws {
         try await waitForBluetooth()
+        searchStarted()
         sightings.reset()
         seen.removeAll()
         central.scanForPeripherals(

@@ -5,7 +5,7 @@ import Testing
 
 @testable import plaud_bridge
 
-private struct FakeNote {
+struct FakeNote {
     let id: Int
     let title: String
     let text: String
@@ -14,7 +14,7 @@ private struct FakeNote {
     let duration: Double
 }
 
-private final class FakeOpenWhispr {
+final class FakeOpenWhispr {
     var isOpen = true
     var opensAfterChecks: Int?
     var folders: [[String: Any]] = [
@@ -114,7 +114,7 @@ private final class FakeOpenWhispr {
     }
 }
 
-private func refusal(_ status: Int, _ message: String) -> (status: Int, body: [String: Any]) {
+func refusal(_ status: Int, _ message: String) -> (status: Int, body: [String: Any]) {
     (status, ["error": ["code": "any", "message": message]])
 }
 
@@ -146,7 +146,7 @@ final class DeliveryQueueTests {
 
     private func queue(_ log: DeliveryLog) -> DeliveryQueue {
         DeliveryQueue(client: app.client, log: log, interval: .zero, retryDelay: .zero) {
-            self.messages.append($0)
+            if let text = $0.terminalText { self.messages.append(text) }
         }
     }
 

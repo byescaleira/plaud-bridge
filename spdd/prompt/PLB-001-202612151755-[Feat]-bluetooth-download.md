@@ -20,7 +20,7 @@ Definição de pronto:
 - **Given** o download não se completa depois de 3 tentativas sem avanço **When** o programa desiste **Then** nenhum `.ogg` é criado, a parte recebida fica guardada para retomar e o código de saída é 7.
 - **Given** a identidade guardada **When** o Rafael roda `watch` **Then** o programa espera o gravador sem prazo, conecta quando ele se anuncia, segura a conexão e confere a lista a cada 3 segundos, até ser parado com Control-C.
 - **Given** o `watch` conectado **When** uma gravação aparece com o mesmo tamanho em duas listas seguidas e ainda não está em `~/Music/Plaud` **Then** ela é baixada com as mesmas conferências do `download`, sem sobrescrever nada, e continua no aparelho. Cada gravação é baixada no máximo uma vez por execução, mesmo que o arquivo saia da pasta.
-- **Given** o `watch` conectado **When** o gravador não responde à lista, como acontece enquanto grava **Then** a conexão é mantida por até 2 minutos desde a última resposta; depois disso o programa desconecta e volta a procurar.
+- **Given** o `watch` conectado **When** o gravador não responde à lista, como acontece enquanto grava **Then** a conexão é mantida por até 30 minutos desde a última resposta, enquanto o Bluetooth disser que ela existe; depois disso o programa desconecta e volta a procurar.
 - **Given** o `watch` e uma gravação recusada ou que não passa na conferência **When** o erro acontece **Then** a saída diz o motivo, essa gravação não é tentada de novo até o próximo início e as outras continuam.
 - **Given** o `watch` ligado **When** o Bluetooth do Mac desliga, como ao fechar a tampa **Then** a saída diz uma vez "Bluetooth is off. Waiting for it to come back.", o programa continua ligado e volta a procurar o gravador em até 3 segundos depois que o Bluetooth volta. Sem permissão de Bluetooth, ele para com a mensagem de hoje.
 - **Given** a primeira identidade obtida **When** o Rafael abre o app da Plaud **Then** o registro de QA diz se o app ainda conecta ao aparelho.
@@ -87,13 +87,13 @@ classDiagram
    - App com assinatura local, porque o macOS só dá permissão de Bluetooth a um app e este Mac não tem certificado de assinatura. Um script abre o app e mostra a saída no terminal.
    - Gravações em `~/Music/Plaud`, e não em Documentos, que pode sincronizar com o iCloud.
    - macOS 26 como mínimo, padrão de `defaults.md`.
-   - Comando `watch`, iniciado à mão, que segura a conexão. Por decisão do Rafael em 2026-12-15: o aparelho só se anuncia quando ninguém está conectado a ele, e o app da Plaud no telefone o segura em segundo plano. Segurar a conexão evita disputar o gravador a cada comando.
+   - Comando `watch`, iniciado à mão no terminal, que segura a conexão; desde o PLB-003, a barra de menus faz o mesmo sem terminal. Por decisão do Rafael em 2026-12-15: o aparelho só se anuncia quando ninguém está conectado a ele, e o app da Plaud no telefone o segura em segundo plano. Segurar a conexão evita disputar o gravador a cada comando.
 3. **Tratamento de erros:** cada falha tem uma frase em inglês e um código de saída próprio, sem despejar dado bruto. Falha de rede ou de leitura da resposta da Plaud nunca repete o pedido das chaves sozinha.
 4. **Riscos:**
    - O par de chaves pode ser novo → sincronizar antes, pedir uma vez, conferir o app depois. A assinatura do aparelho, que se pode pedir de novo sem mudar, vem primeiro e prova que login, região e leitura da resposta funcionam.
    - O modelo 883 pode se comportar diferente do 881 → `list` antes de `download`, e 10 segundos antes de uma gravação longa.
    - A janela pode recusar login com Google ou Apple → parar e relatar; nunca pedir que o Rafael cole o acesso no chat.
-   - Com o Mac conectado, o app da Plaud provavelmente não conecta → o `watch` só roda quando iniciado e solta o gravador ao parar.
+   - Com o Mac conectado, o app da Plaud provavelmente não conecta → o `watch` só roda quando iniciado e solta o gravador ao parar; na barra de menus, "Soltar o gravador" (PLB-003).
    - O gasto da bateria do gravador com a conexão aberta não é conhecido → medir no teste da gravação longa.
    - O fim do protocolo traz uma soma de verificação sem algoritmo conhecido → conferir o tamanho exato e a soma de cada página Ogg.
 

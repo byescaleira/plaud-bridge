@@ -40,6 +40,11 @@ struct IdentityStore {
         try read(.identity).map { try JSONDecoder().decode(DeviceIdentity.self, from: $0) }
     }
 
+    func required() throws -> DeviceIdentity {
+        guard let identity = try load() else { throw BridgeError.noIdentity }
+        return identity
+    }
+
     func save(_ identity: DeviceIdentity) throws {
         try write(JSONEncoder().encode(identity), to: .identity)
     }

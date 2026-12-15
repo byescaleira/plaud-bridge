@@ -33,26 +33,31 @@ final class Mailbox<Message: Sendable> {
     }
 
     func next(within limit: Duration) async throws -> Message {
+        try Task.checkCancellation()
         if !messages.isEmpty { return messages.removeFirst() }
         if let failure { throw failure }
         nextID += 1
         let id = nextID
-        return try await withCheckedThrowingContinuation { continuation in
-            let timeout = Task { [weak self] in
-                try? await Task.sleep(for: limit)
-                guard !Task.isCancelled else { return }
-                self?.expire(id)
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                let timeout = Task { [weak self] in
+                    try? await Task.sleep(for: limit)
+                    guard !Task.isCancelled else { return }
+                    self?.giveUp(id, BridgeError.timedOut)
+                }
+                waiter = Waiter(id: id, continuation: continuation, timeout: timeout)
             }
-            waiter = Waiter(id: id, continuation: continuation, timeout: timeout)
+        } onCancel: {
+            Task { @MainActor [weak self] in self?.giveUp(id, CancellationError()) }
         }
     }
 
-    private func expire(_ id: Int) {
+    private func giveUp(_ id: Int, _ error: any Error) {
         guard waiter?.id == id else { return }
-        resumeWaiter(throwing: .timedOut)
+        resumeWaiter(throwing: error)
     }
 
-    private func resumeWaiter(throwing error: BridgeError) {
+    private func resumeWaiter(throwing error: any Error) {
         guard let waiter else { return }
         self.waiter = nil
         waiter.timeout.cancel()

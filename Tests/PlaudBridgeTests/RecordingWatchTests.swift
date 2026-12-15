@@ -12,7 +12,8 @@ private final class FakeRecorder {
     var saved: Set<UInt32> = []
     var forgetsSavedFiles = false
     var events: [String] = []
-    var messages: [String] = []
+    var seen: [WatchEvent] = []
+    var messages: [String] { seen.compactMap(\.terminalText) }
 
     func connect() throws {
         events.append("connect")
@@ -52,7 +53,7 @@ struct RecordingWatchTests {
         } download: {
             try recorder.download($0)
         } report: {
-            recorder.messages.append($0)
+            recorder.seen.append($0)
         }.run()
     }
 
@@ -163,5 +164,33 @@ struct RecordingWatchTests {
                 "connect", "download 1", "disconnect", "connect", "download 1", "disconnect",
                 "connect",
             ])
+    }
+
+    @Test func reportsTheProgressOfSeveralDownloads() async {
+        recorder.downloads = [1: .unreadableAudio("x")]
+        recorder.lists = Array(repeating: .success([newer, older]), count: 3)
+        await #expect(throws: CancellationError.self) { try await run() }
+        #expect(
+            recorder.seen == [
+                .searching, .connected, .downloading(position: 1, total: 2),
+                .recordingRefused(.unreadableAudio("x")), .downloading(position: 2, total: 2),
+                .downloadsFinished,
+            ])
+    }
+
+    @Test func waitsThirtyMinutesBeforeGivingUpOnASilentRecorder() {
+        let watch = RecordingWatch {
+            true
+        } connect: {
+        } disconnect: {
+        } list: {
+            []
+        } isSaved: { _ in
+            true
+        } download: { _ in
+        } report: { _ in
+        }
+        #expect(watch.silenceLimit == .seconds(1_800))
+        #expect(watch.interval == .seconds(3))
     }
 }

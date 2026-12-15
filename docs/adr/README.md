@@ -25,3 +25,5 @@ Each decision that shapes plaud-bridge beyond a single change gets a short recor
 | [0003](0003-request-device-keys-once.md) | Request the device keys once and keep them in the Keychain | Accepted |
 | [0004](0004-noncommercial-source-available-license.md) | License the project for noncommercial use | Accepted |
 | [0005](0005-hand-recordings-to-openwhispr-on-this-mac.md) | Hand recordings to OpenWhispr on this Mac | Accepted |
+| [0006](0006-keep-the-recorder-connected-from-the-menu-bar.md) | Keep the recorder connected from a menu bar app | Accepted |
+| [0007](0007-sign-with-an-apple-development-certificate.md) | Sign the app with an Apple Development certificate | Accepted |
