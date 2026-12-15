@@ -32,8 +32,14 @@ classDiagram
   }
   class DeviceIdentity {
     string userID
+    string serial
     data serialSignature
     data privateKey
+  }
+  class AccountSignature {
+    string userID
+    string serial
+    data signature
   }
   class SecureSession {
     data key
@@ -53,14 +59,16 @@ classDiagram
     data nonce
     data wrappedKey
   }
-  Advertisement "1" --> "1" DeviceIdentity
+  Advertisement "1" --> "1" AccountSignature
+  AccountSignature "1" --> "1" DeviceIdentity
   DeviceIdentity "1" --> "*" SecureSession
   SecureSession "1" --> "*" Recording
   Recording "1" --> "1" EncryptedRecording
 ```
 
 - **Advertisement:** o que o aparelho anuncia sem conexão.
-- **DeviceIdentity:** o que o aparelho exige para abrir a sessão; mora só nas Chaves.
+- **DeviceIdentity:** o que o aparelho exige para abrir a sessão; mora só nas Chaves, com o número de série que identifica o gravador do Rafael.
+- **AccountSignature:** a assinatura do número de série, guardada nas Chaves antes do pedido das chaves. Com a resposta bruta, permite terminar sem pedir de novo.
 - **SecureSession:** o canal cifrado de uma conexão; morre com ela.
 - **Recording:** uma linha da lista do aparelho.
 - **EncryptedRecording:** o arquivo como sai do aparelho, antes de virar Ogg Opus.
@@ -85,11 +93,11 @@ classDiagram
 
 - `Package.swift`: biblioteca `PlaudProtocol`, executável `plaud-bridge` e alvo de testes; nenhuma dependência externa.
 - `Sources/PlaudProtocol/`: anúncio, pacotes, sessão cifrada, lista, remontagem do download, decifragem e conferência do Ogg. Não importa Bluetooth, interface nem rede.
-- `Sources/PlaudBridge/`: rádio, janela de login, cliente da Plaud, Chaves, arquivos e comandos.
-- `Tests/PlaudProtocolTests/`: testes com dados inventados.
+- `Sources/PlaudBridge/`: rádio, janela de login, cliente da Plaud, Chaves, arquivos, etapas de identidade e de retomada, trava de instância única e comandos.
+- `Tests/PlaudProtocolTests/` e `Tests/PlaudBridgeTests/`: testes com dados inventados; `Tests/Fixtures/`: os dados inventados que os dois usam.
 - `App/Info.plist`: identificador `com.byescaleira.plaud-bridge` e o texto da permissão de Bluetooth.
 - `scripts/build.sh`, `scripts/test.sh`, `scripts/run.sh`.
-- `docs/adr/0002-…`, `docs/adr/0003-…`, `docs/evidence/PLB-001/qa.md`.
+- `docs/adr/0002-…`, `docs/adr/0003-…`, `docs/evidence/PLB-001/qa.md`, `THIRD_PARTY.md`.
 
 ## Operations
 
@@ -100,12 +108,12 @@ classDiagram
 5. **TransferAssembler:** `accept(packet) -> progress | gap | finished`. Ignora pacote de outra gravação e repetido; acusa lacuna; termina na marca 0xFFFFFFFF ou no pacote 29. Só é completo com o tamanho exato da lista. Cobre: queda no meio.
 6. **RecordingDecryptor:** confere a marca "PLAUD.AI" versão 1, abre a chave do arquivo com a chave privada e decifra o corpo com ChaCha20 a partir do contador do cabeçalho. Tamanho de segmento diferente de zero é recusado com mensagem própria. O arquivo que já vem em Ogg passa direto. Depende de: 3.
 7. **OggValidator:** percorre as páginas, confere a soma de cada uma e calcula a duração. Verificação: `scripts/test.sh`, com um Ogg inventado e outro corrompido.
-8. **IdentityStore:** `load()`, `save(identity)` e `saveRawKeyResponse(data)` nas Chaves, só neste Mac e sem sincronizar com o iCloud. Cobre: identidade já guardada.
-9. **LoginWindow:** abre `https://web.plaud.ai/` numa janela sem memória entre sessões, espera o acesso aparecer e fecha. O acesso vive só na memória. Cobre: janela fechada antes de entrar.
-10. **PlaudAccount:** `serialSignature(serial)` e, só depois de ela dar certo, `requestKeysOnce()`. Segue no máximo um redirecionamento de região, e só para `https` em `plaud.ai` ou subdomínio. Guarda a resposta bruta antes de interpretar. Depende de: 8, 9.
-11. **RecorderLink:** `scan()`, `connect(identity)`, `list()` e `download(recording, from)`. Se o aparelho pedir a chave pública (0xFE11) ou usar a sessão nova (0xFE30), desconecta e relata. Esperas: 40 s para achar, 15 s por resposta, 20 s por pacote de áudio, 5 s para parar. Depende de: 1 a 5.
-12. **Commands:** `scan`, `identity --synced`, `list` e `download <número>`, com as frases e os códigos da definição de pronto. Grava a parte recebida fora de `~/Music/Plaud` e só move o `.ogg` para lá depois de conferido; não sobrescreve arquivo existente. Depende de: 6, 7, 10, 11.
-13. **Scripts e documentos:** build do app com assinatura local, testes, execução com a saída no terminal; README, AGENTS, CHANGELOG e o crédito ao plaude-archiver. Verificação: `scripts/build.sh` sem aviso.
+8. **IdentityStore:** `load()`, `save(identity)` e `saveRawKeyResponse(data)` nas Chaves, só neste Mac e sem sincronizar com o iCloud. `claimKeyRequest()` marca o pedido das chaves de forma atômica e falha se ele já foi feito. Cobre: identidade já guardada.
+9. **LoginWindow:** abre `https://web.plaud.ai/` numa janela sem memória entre sessões, espera o acesso aparecer e fecha. O acesso vive só na memória. O título mostra o endereço aberto, e a página principal só navega por https. Cobre: janela fechada antes de entrar.
+10. **PlaudAccount:** `serialSignature(serial)` e `requestKeys()`. `IdentitySetup.run()` decide a ordem: assinatura primeiro, marca do pedido, pedido das chaves, resposta bruta guardada qualquer que seja o status. Durante o pedido, o programa ignora sinais de encerramento. A marca só é desfeita se a conexão nem chegou a começar. Segue no máximo um redirecionamento de região, e só para `https` em `plaud.ai` ou subdomínio. Depende de: 8, 9.
+11. **RecorderLink:** `scan()`, `connect(identity)`, `list()` e `download(recording, from)`. `connect` só aceita o número de série guardado e ignora os outros; para `identity`, a busca continua por 8 s e recusa se houver mais de um gravador. A parada (29) espera a resposta 30, que só é recebida. Se o aparelho pedir a chave pública (0xFE11) ou usar a sessão nova (0xFE30), desconecta e relata. Esperas: 40 s para achar, 15 s por resposta, 20 s por pacote de áudio, 5 s para parar. Depende de: 1 a 5.
+12. **Commands:** `scan`, `identity --synced`, `list` e `download <número>`, com as frases e os códigos da definição de pronto. Grava a parte recebida fora de `~/Music/Plaud` e só move o `.ogg` para lá depois de conferido; não sobrescreve arquivo existente. `ResumingTransfer` retoma do último byte, com 1,5 s entre tentativas. `InstanceLock` impede duas cópias do programa ao mesmo tempo. Depende de: 6, 7, 10, 11.
+13. **Scripts e documentos:** build do app com assinatura local e hardened runtime, testes, execução com a saída no terminal; README, AGENTS, CHANGELOG e o crédito ao plaude-archiver. Verificação: `scripts/build.sh` sem aviso.
 14. **Roteiro no aparelho**, com o Rafael presente: `scan`; sincronizar tudo no app; `identity --synced`; conferir se o app da Plaud ainda conecta; fechar o app; `list`; `download` de 10 segundos; conferir que a gravação continua no aparelho; `download` de uma gravação longa, anotando o tempo. Verificação: `docs/evidence/PLB-001/qa.md`.
 
 ## Norms

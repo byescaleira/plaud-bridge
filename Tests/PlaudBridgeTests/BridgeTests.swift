@@ -15,7 +15,8 @@ struct BridgeTests {
 
     @Test(arguments: [
         "http://api.plaud.ai", "https://plaud.ai.example.com", "https://notplaud.ai",
-        "https://plaud.ai@example.com", "https://user@plaud.ai", "https://api.plaud.ai:8443", "",
+        "https://plaud.ai@example.com", "https://example.com%2F.plaud.ai",
+        "https://example.com%23.plaud.ai", "https://user@plaud.ai", "https://api.plaud.ai:8443", "",
     ])
     func refusesOtherHosts(_ address: String) {
         #expect(PlaudAccount.trustedHost(address) == nil)

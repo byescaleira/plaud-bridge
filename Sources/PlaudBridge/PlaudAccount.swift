@@ -1,16 +1,12 @@
 import Foundation
 import PlaudProtocol
 
-struct PlaudAccount {
-    private struct Reply {
-        let raw: Data
-        let json: [String: Any]
-    }
-
+struct PlaudAccount: AccountService {
     let userID: String
     private let token: String
-    private var host: URL
+    private let host: URL
     private let session: URLSession
+    private let regions = Regions()
 
     init(token: String) throws {
         guard let claims = AccountResponse.claims(ofToken: token),
@@ -28,14 +24,15 @@ struct PlaudAccount {
             configuration: configuration, delegate: RedirectRefusal(), delegateQueue: nil)
     }
 
-    mutating func serialSignature(_ serial: String) async throws -> Data {
+    func serialSignature(_ serial: String) async throws -> Data {
+        let path = "/device-app/device/sn-sign"
         let body = try JSONSerialization.data(withJSONObject: ["sns": [serial]])
-        var reply = try parse(await post("/device-app/device/sn-sign", body: body))
-        if let region = Self.redirect(in: reply.json) {
-            host = region
-            reply = try parse(await post("/device-app/device/sn-sign", body: body))
+        var json = try parse(await accepted(post(path, body: body, to: host)))
+        if let region = Self.redirect(in: json) {
+            regions.current = region
+            json = try parse(await accepted(post(path, body: body, to: region)))
         }
-        let data = try Self.payload(of: reply.json)
+        let data = try Self.payload(of: json)
         guard let signatures = data["signature"] as? [String: Any],
             let match = signatures.first(where: {
                 $0.key.caseInsensitiveCompare(serial) == .orderedSame
@@ -46,16 +43,13 @@ struct PlaudAccount {
         return signature
     }
 
-    func requestKeysOnce(store: IdentityStore) async throws -> Data {
-        guard try !store.keysWereRequested() else { throw BridgeError.keysAlreadyRequested }
-        try store.markKeysRequested()
+    func requestKeys() async throws -> Data {
         do {
-            let response = try await post("/device-app/e2ee/gen_key", body: Data("{}".utf8))
-            try store.saveRawKeyResponse(response)
-            return response
+            return try await post(
+                "/device-app/e2ee/gen_key", body: Data("{}".utf8), to: regions.current ?? host
+            ).body
         } catch let error as URLError where Self.neverLeft(error) {
-            try store.clearUnsentKeyRequest()
-            throw BridgeError.accountRequest("this Mac is offline")
+            throw BridgeError.offline
         }
     }
 
@@ -71,7 +65,9 @@ struct PlaudAccount {
         return pem
     }
 
-    private func post(_ path: String, body: Data) async throws -> Data {
+    private func post(
+        _ path: String, body: Data, to host: URL
+    ) async throws -> (status: Int, body: Data) {
         var request = URLRequest(url: host.appending(path: path))
         request.httpMethod = "POST"
         request.httpBody = body
@@ -81,19 +77,22 @@ struct PlaudAccount {
         request.setValue("web", forHTTPHeaderField: "edit-from")
         request.setValue("1", forHTTPHeaderField: "X-Encrypt-Response")
         let (data, response) = try await session.data(for: request)
-        guard let status = (response as? HTTPURLResponse)?.statusCode, status == 200 else {
-            let code = (response as? HTTPURLResponse)?.statusCode ?? 0
-            throw BridgeError.accountRequest("HTTP \(code)")
-        }
-        return data
+        return ((response as? HTTPURLResponse)?.statusCode ?? 0, data)
     }
 
-    private func parse(_ raw: Data) throws -> Reply {
+    private func accepted(_ reply: (status: Int, body: Data)) throws -> Data {
+        guard reply.status == 200 else {
+            throw BridgeError.accountRequest("HTTP \(reply.status)")
+        }
+        return reply.body
+    }
+
+    private func parse(_ raw: Data) throws -> [String: Any] {
         guard
             let json = try JSONSerialization.jsonObject(with: AccountResponse.open(raw))
                 as? [String: Any]
         else { throw BridgeError.accountRequest("the answer is not readable") }
-        return Reply(raw: raw, json: json)
+        return json
     }
 
     private static func statusCode(of json: [String: Any]) -> Int? {
@@ -117,19 +116,24 @@ struct PlaudAccount {
 
     static func trustedHost(_ text: String) -> URL? {
         let address = text.contains("://") ? text : "https://\(text)"
+        let allowed = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyz0123456789.-")
         guard let parts = URLComponents(string: address), parts.scheme == "https",
-            let host = parts.host?.lowercased(), host == "plaud.ai" || host.hasSuffix(".plaud.ai"),
-            parts.user == nil, parts.port == nil
+            let host = parts.percentEncodedHost?.lowercased(),
+            host.unicodeScalars.allSatisfy(allowed.contains),
+            host == "plaud.ai" || host.hasSuffix(".plaud.ai"),
+            parts.user == nil, parts.port == nil,
+            let url = URL(string: "https://\(host)"), url.host() == host
         else { return nil }
-        return URL(string: "https://\(host)")
+        return url
     }
 
     private static func neverLeft(_ error: URLError) -> Bool {
-        [
-            .notConnectedToInternet, .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed,
-            .secureConnectionFailed, .serverCertificateUntrusted,
-        ].contains(error.code)
+        [.notConnectedToInternet, .cannotFindHost, .dnsLookupFailed].contains(error.code)
     }
+}
+
+private final class Regions {
+    var current: URL?
 }
 
 private final class RedirectRefusal: NSObject, URLSessionTaskDelegate {

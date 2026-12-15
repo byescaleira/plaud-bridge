@@ -13,6 +13,11 @@ struct RecordingFiles {
         try FileManager.default.createDirectory(
             at: partials, withIntermediateDirectories: true,
             attributes: [.posixPermissions: 0o700])
+        let leftovers = try FileManager.default.contentsOfDirectory(
+            at: partials, includingPropertiesForKeys: nil)
+        for file in leftovers where file.pathExtension == "ogg" {
+            try FileManager.default.removeItem(at: file)
+        }
     }
 
     func finalFile(for recording: Recording) -> URL {

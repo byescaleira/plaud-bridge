@@ -15,6 +15,9 @@ enum BridgeError: Error, Equatable {
     case newerSession
     case noIdentity
     case anotherRecorder
+    case severalRecorders
+    case alreadyRunning
+    case offline
     case noSuchRecording
     case downloadRefused(Int)
     case keychain(Int)
@@ -59,6 +62,10 @@ enum BridgeError: Error, Equatable {
         case .newerSession: "The recorder uses a newer session type that is not supported."
         case .noIdentity: "No identity saved. Run identity --synced first."
         case .anotherRecorder: "This is not the recorder the saved identity belongs to."
+        case .severalRecorders:
+            "More than one Plaud recorder is nearby. Keep only yours close and try again."
+        case .alreadyRunning: "plaud-bridge is already running."
+        case .offline: "Plaud could not be reached. Nothing was requested."
         case .noSuchRecording: "There is no recording with that number. Run list to see them."
         case .downloadRefused(let status):
             "The recorder refused the download (status \(status))."

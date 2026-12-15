@@ -21,6 +21,8 @@ final class RecorderLink: NSObject {
     private let sightings = Mailbox<Advertisement>()
     private let steps = Mailbox<Step>()
     private let packets = Mailbox<Data>()
+    private let closings = Mailbox<Bool>()
+    private var seen: [String: CBPeripheral] = [:]
     private var peripheral: CBPeripheral?
     private var writer: CBCharacteristic?
     private var session: SecureSession?
@@ -28,45 +30,87 @@ final class RecorderLink: NSObject {
     private(set) var isReady = false
 
     func scan() async throws -> Advertisement {
+        try await startScan()
+        defer { central.stopScan() }
+        return try await nextSighting(before: .now + .seconds(40))
+    }
+
+    func scanForOnlyRecorder() async throws -> Advertisement {
+        try await startScan()
+        defer { central.stopScan() }
+        let found = try await nextSighting(before: .now + .seconds(40))
+        let end = ContinuousClock.now + .seconds(8)
+        while let other = try? await nextSighting(before: end) {
+            guard other.serial == found.serial else { throw BridgeError.severalRecorders }
+        }
+        return found
+    }
+
+    private func scan(for serial: String) async throws -> Advertisement {
+        try await startScan()
+        defer { central.stopScan() }
+        let end = ContinuousClock.now + .seconds(40)
+        var sawAnother = false
+        do {
+            while true {
+                let found = try await nextSighting(before: end)
+                if found.serial == serial { return found }
+                sawAnother = true
+            }
+        } catch BridgeError.recorderNotFound where sawAnother {
+            throw BridgeError.anotherRecorder
+        }
+    }
+
+    private func startScan() async throws {
         try await waitForBluetooth()
         sightings.reset()
+        seen.removeAll()
         central.scanForPeripherals(
             withServices: nil, options: [CBCentralManagerScanOptionAllowDuplicatesKey: true])
-        defer { central.stopScan() }
+    }
+
+    private func nextSighting(
+        before end: ContinuousClock.Instant
+    ) async throws -> Advertisement {
+        let remaining = ContinuousClock.now.duration(to: end)
+        guard remaining > .zero else { throw BridgeError.recorderNotFound }
         do {
-            return try await sightings.next(within: .seconds(40))
+            return try await sightings.next(within: remaining)
         } catch BridgeError.timedOut {
             throw BridgeError.recorderNotFound
         }
     }
 
     func connect(_ identity: DeviceIdentity) async throws {
-        disconnect()
-        let found = try await scan()
+        await disconnect()
+        let found = try await scan(for: identity.serial)
         guard found.isSupported else {
             throw BridgeError.unsupportedProtocol(found.protocolVersion)
         }
-        guard found.serial == identity.serial else { throw BridgeError.anotherRecorder }
-        guard let peripheral else { throw BridgeError.recorderNotFound }
+        guard let peripheral = seen[found.serial] else { throw BridgeError.recorderNotFound }
+        self.peripheral = peripheral
         do {
             try await openChannel(to: peripheral)
             try await unlock(identity)
             try await shakeHands(identity)
             isReady = true
         } catch {
-            disconnect()
+            await disconnect()
             throw error
         }
     }
 
-    func disconnect() {
+    func disconnect() async {
         isReady = false
         session = nil
         writer = nil
-        if let peripheral, peripheral.state != .disconnected {
-            central.cancelPeripheralConnection(peripheral)
-        }
+        guard let closing = peripheral else { return }
         peripheral = nil
+        guard closing.state != .disconnected else { return }
+        closings.reset()
+        central.cancelPeripheralConnection(closing)
+        _ = try? await closings.next(within: .seconds(3))
     }
 
     func list() async throws -> [Recording] {
@@ -79,7 +123,7 @@ final class RecorderLink: NSObject {
     }
 
     func download(
-        _ recording: Recording, from position: Int, receive: (Data) throws -> Void
+        _ recording: Recording, from position: Int, receive: @MainActor (Data) throws -> Void
     ) async throws {
         var transfer = TransferAssembler(recording: recording, position: position)
         do {
@@ -94,6 +138,7 @@ final class RecorderLink: NSObject {
                 case .ignored: continue
                 case .progress(let chunk):
                     try receive(chunk)
+                    if transfer.isComplete { return }
                     limit = .seconds(20)
                 case .gap: throw BridgeError.interrupted
                 case .finished:
@@ -113,7 +158,7 @@ final class RecorderLink: NSObject {
             try await send(.stopDownload)
             _ = try await nextPacket(within: .seconds(5)) { $0.kind == .command(30) }
         } catch {
-            disconnect()
+            await disconnect()
         }
     }
 
@@ -175,7 +220,7 @@ final class RecorderLink: NSObject {
         var confirmed = false
         while true {
             let packet = try await nextPacket(within: .seconds(15)) {
-                [.command(1), .command(2), .command(3)].contains($0.kind)
+                [.command(1), .command(2)].contains($0.kind)
             }
             if let reply = HandshakeReply(packet) {
                 guard reply.status == 0 else { throw BridgeError.accountRefused(reply.status) }
@@ -240,6 +285,7 @@ extension RecorderLink: CBCentralManagerDelegate {
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
         states.send(central.state)
         guard central.state != .poweredOn else { return }
+        sightings.fail(.bluetoothUnavailable)
         steps.fail(.bluetoothUnavailable)
         packets.fail(.bluetoothUnavailable)
     }
@@ -251,8 +297,7 @@ extension RecorderLink: CBCentralManagerDelegate {
         guard let data = advertisementData[CBAdvertisementDataManufacturerDataKey] as? Data,
             let advertisement = Advertisement.parse(data)
         else { return }
-        central.stopScan()
-        self.peripheral = peripheral
+        seen[advertisement.serial] = peripheral
         sightings.send(advertisement)
     }
 
@@ -264,6 +309,7 @@ extension RecorderLink: CBCentralManagerDelegate {
         _ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral,
         error: (any Error)?
     ) {
+        guard peripheral === self.peripheral else { return }
         steps.fail(.disconnected)
     }
 
@@ -271,7 +317,10 @@ extension RecorderLink: CBCentralManagerDelegate {
         _ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral,
         error: (any Error)?
     ) {
-        guard peripheral === self.peripheral else { return }
+        guard peripheral === self.peripheral else {
+            closings.send(true)
+            return
+        }
         isReady = false
         steps.fail(.disconnected)
         packets.fail(.disconnected)

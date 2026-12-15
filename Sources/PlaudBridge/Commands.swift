@@ -2,25 +2,38 @@ import Foundation
 import PlaudProtocol
 
 struct Commands {
-    private static let attemptsWithoutProgress = 3
+    enum Command: Equatable {
+        case scan
+        case identity
+        case list
+        case download(Int)
+
+        init(_ arguments: [String]) throws {
+            switch arguments {
+            case ["scan"]: self = .scan
+            case ["identity"]: throw BridgeError.syncFirst
+            case ["identity", "--synced"]: self = .identity
+            case ["list"]: self = .list
+            default:
+                guard arguments.count == 2, arguments[0] == "download",
+                    let number = Int(arguments[1]), number > 0
+                else { throw BridgeError.usage }
+                self = .download(number)
+            }
+        }
+    }
 
     private let store = IdentityStore()
     private let link = RecorderLink()
 
     func run(_ arguments: [String]) async -> Int32 {
-        defer { link.disconnect() }
         do {
-            switch arguments {
-            case ["scan"]: try await scan()
-            case ["identity"]: throw BridgeError.syncFirst
-            case ["identity", "--synced"]: try await identity()
-            case ["list"]: try await list()
-            default:
-                guard arguments.count == 2, arguments[0] == "download",
-                    let number = Int(arguments[1]), number > 0
-                else { throw BridgeError.usage }
-                try await download(number)
-            }
+            let command = try Command(arguments)
+            let lock = try InstanceLock()
+            defer { lock.release() }
+            let result = await Result { try await perform(command) }
+            await link.disconnect()
+            try result.get()
             return 0
         } catch let error as BridgeError {
             print(error.message)
@@ -38,6 +51,15 @@ struct Commands {
         }
     }
 
+    private func perform(_ command: Command) async throws {
+        switch command {
+        case .scan: try await scan()
+        case .identity: try await identity()
+        case .list: try await list()
+        case .download(let number): try await download(number)
+        }
+    }
+
     private func scan() async throws {
         let found = try await link.scan()
         print("Model \(found.model), firmware \(found.firmware), protocol \(found.protocolVersion)")
@@ -47,35 +69,14 @@ struct Commands {
     }
 
     private func identity() async throws {
-        if try store.load() != nil {
-            print("Identity already saved.")
-            return
-        }
-        let signature: AccountSignature
-        let response: Data
-        if let saved = try store.loadSignature(), let raw = try store.loadRawKeyResponse() {
-            signature = saved
-            response = raw
-        } else {
-            guard try !store.keysWereRequested() else { throw BridgeError.keysAlreadyRequested }
-            let found = try await link.scan()
-            guard found.isSupported else {
-                throw BridgeError.unsupportedProtocol(found.protocolVersion)
-            }
+        let setup = IdentitySetup(store: store, findRecorder: link.scanForOnlyRecorder) {
             print("Sign in to Plaud in the window that just opened.")
-            var account = try PlaudAccount(token: await LoginWindow().signIn())
-            signature = AccountSignature(
-                userID: account.userID, serial: found.serial,
-                signature: try await account.serialSignature(found.serial))
-            try store.saveSignature(signature)
-            response = try await account.requestKeysOnce(store: store)
+            return try PlaudAccount(token: await LoginWindow().signIn())
         }
-        try store.save(
-            DeviceIdentity(
-                userID: signature.userID, serial: signature.serial,
-                serialSignature: signature.signature,
-                privateKeyPEM: PlaudAccount.privateKeyPEM(from: response)))
-        print("Identity saved.")
+        switch try await setup.run() {
+        case .saved: print("Identity saved.")
+        case .alreadySaved: print("Identity already saved.")
+        }
     }
 
     private func list() async throws {
@@ -112,35 +113,26 @@ struct Commands {
     ) async throws {
         let partial = try files.openPartial(for: recording)
         defer { try? partial.handle.close() }
+        let transfer = ResumingTransfer(byteCount: recording.byteCount) {
+            if !link.isReady { try await link.connect(identity) }
+        } download: { position, receive in
+            try await link.download(recording, from: position, receive: receive)
+        }
         let start = ContinuousClock.now
-        let first = partial.position
-        var position = first
+        var received = 0
         var reported = 0
-        var failures = 0
-        while position < recording.byteCount {
-            let before = position
-            do {
-                if !link.isReady { try await link.connect(identity) }
-                try await link.download(recording, from: position) { chunk in
-                    try partial.handle.write(contentsOf: chunk)
-                    position += chunk.count
-                    let tenth = position * 10 / recording.byteCount
-                    if tenth > reported {
-                        reported = tenth
-                        print("\(tenth * 10)%")
-                    }
-                }
-            } catch let error as BridgeError where error.isRetryable {
-                failures = position > before ? 0 : failures + 1
-                guard failures < Self.attemptsWithoutProgress else {
-                    throw BridgeError.downloadIncomplete
-                }
-                try await Task.sleep(for: .seconds(1.5))
+        try await transfer.run(from: partial.position) { chunk in
+            try partial.handle.write(contentsOf: chunk)
+            received += chunk.count
+            let tenth = (partial.position + received) * 10 / recording.byteCount
+            if tenth > reported {
+                reported = tenth
+                print("\(tenth * 10)%")
             }
         }
         let elapsed = start.duration(to: .now) / .seconds(1)
-        if position > first, elapsed > 0 {
-            let rate = Int(Double(position - first) / elapsed)
+        if received > 0, elapsed > 0 {
+            let rate = Int(Double(received) / elapsed)
             print("Received at \(rate.formatted(.byteCount(style: .file))) per second")
         }
     }
@@ -148,5 +140,11 @@ struct Commands {
     private func savedIdentity() throws -> DeviceIdentity {
         guard let identity = try store.load() else { throw BridgeError.noIdentity }
         return identity
+    }
+}
+
+extension Result where Failure == any Error {
+    fileprivate init(catching body: () async throws -> Success) async {
+        do { self = .success(try await body()) } catch { self = .failure(error) }
     }
 }

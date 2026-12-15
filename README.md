@@ -22,8 +22,9 @@ Under construction. The code passes its tests with made-up data and has not been
 ## Features
 
 - **Read-only on the recorder.** There is no command to delete recordings, change settings or update firmware.
-- **Audio stays on the Mac.** Plaud's service is contacted only once, to get the identity the recorder asks for.
+- **Audio stays on the Mac.** Plaud's service is contacted only by the `identity` command, to get what the recorder asks for. Signing in may go through Google or Apple, if that is how your account works.
 - **Credentials in the Keychain.** The account token is never written to disk.
+- **Bluetooth is not private.** The recorder's protocol reuses its session key, so someone nearby capturing the radio may read parts of the exchange. Recordings normally carry their own encryption.
 - **Checked files.** A recording is delivered only with the exact size and every audio page intact.
 
 ## Getting started

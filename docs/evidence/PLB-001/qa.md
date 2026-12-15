@@ -6,9 +6,11 @@ Never write a serial number, user id, token or key in this file.
 
 | Check | Result |
 | --- | --- |
-| `scripts/test.sh` | 39 tests pass, zero warnings, zero comments |
-| `scripts/build.sh` | Builds without warnings; signed locally (ad-hoc) |
+| `scripts/test.sh` | 50 tests pass, zero warnings, zero comments |
+| `scripts/build.sh` | Builds without warnings; signed locally (ad-hoc, hardened runtime) |
 | `scripts/run.sh identity` | Prints the documented sentence and exits with 4; nothing was requested from Plaud |
+| `scripts/run.sh list` without an identity | Prints "No identity saved. Run identity --synced first." and exits with 1 |
+| Stopping `scripts/run.sh` with SIGTERM, with a stand-in app | Exits at once and stops only its own app |
 | 100 MB recording, made-up data, release build | 106 MB decrypted and checked in 0.56 s; memory grew by 2 MB over the test process baseline, which already held the generated fixture. The whole app was not measured |
 
 ## On the recorder, with Rafael

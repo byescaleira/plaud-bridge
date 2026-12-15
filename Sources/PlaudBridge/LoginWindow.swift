@@ -1,7 +1,7 @@
 import AppKit
 import WebKit
 
-final class LoginWindow: NSObject, NSWindowDelegate, WKUIDelegate {
+final class LoginWindow: NSObject, NSWindowDelegate, WKUIDelegate, WKNavigationDelegate {
     private let window = NSWindow(
         contentRect: NSRect(x: 0, y: 0, width: 520, height: 720),
         styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
@@ -20,6 +20,7 @@ final class LoginWindow: NSObject, NSWindowDelegate, WKUIDelegate {
         window.contentView = webView
         window.delegate = self
         webView.uiDelegate = self
+        webView.navigationDelegate = self
     }
 
     func signIn() async throws -> String {
@@ -56,6 +57,7 @@ final class LoginWindow: NSObject, NSWindowDelegate, WKUIDelegate {
     ) -> WKWebView? {
         let child = WKWebView(frame: .zero, configuration: configuration)
         child.uiDelegate = self
+        child.navigationDelegate = self
         let popup = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 480, height: 640),
             styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
@@ -67,6 +69,19 @@ final class LoginWindow: NSObject, NSWindowDelegate, WKUIDelegate {
         popup.makeKeyAndOrderFront(nil)
         popups.append(popup)
         return child
+    }
+
+    func webView(
+        _ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction
+    ) async -> WKNavigationActionPolicy {
+        guard navigationAction.targetFrame?.isMainFrame != false else { return .allow }
+        let address = navigationAction.request.url
+        return address?.scheme == "https" || address?.absoluteString == "about:blank"
+            ? .allow : .cancel
+    }
+
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation?) {
+        webView.window?.title = "Sign in to Plaud (\(webView.url?.host() ?? "unknown address"))"
     }
 
     func webViewDidClose(_ webView: WKWebView) {
