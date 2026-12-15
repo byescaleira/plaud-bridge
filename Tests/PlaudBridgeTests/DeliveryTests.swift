@@ -200,6 +200,27 @@ final class DeliveryQueueTests {
         #expect(try log().pending().isEmpty)
     }
 
+    @Test func resumesOnlyRecordingsThatWereAlreadyPending() async throws {
+        let files = try RecordingFiles(support: root.appending(path: "parts"), music: root)
+        let folder = root.appending(path: "Plaud")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for name in [first, second] {
+            try oggFixture().write(to: folder.appending(path: name))
+        }
+        let log = try log()
+        let untouched = queue(log)
+        untouched.resume(from: files)
+        try await untouched.deliverAll()
+        #expect(app.requests.isEmpty)
+        #expect(log.pending().isEmpty)
+        try log.markPending(second)
+        try log.markPending("2026-01-04 03.04.05.ogg")
+        let resumed = queue(log)
+        resumed.resume(from: files)
+        try await resumed.deliverAll()
+        #expect(app.transcribedFiles == [second])
+    }
+
     @Test func recognizesANoteCreatedBeforeAnInterruption() async throws {
         let recording = try file(first)
         app.folders.append(["id": 9, "name": "Plaud", "is_default": 0, "space_id": 2])

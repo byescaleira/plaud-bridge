@@ -161,9 +161,7 @@ struct Commands {
             return nil
         }
         let queue = DeliveryQueue(client: OpenWhisprClient(), log: log) { print($0) }
-        log.pending().map(files.savedFile)
-            .filter { FileManager.default.fileExists(atPath: $0.path) }
-            .forEach(queue.add)
+        queue.resume(from: files)
         return queue
     }
 

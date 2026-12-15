@@ -6,7 +6,7 @@ Never write the text of a note, the bridge password, a serial number or a token 
 
 | Check | Result |
 | --- | --- |
-| `scripts/test.sh` | 89 tests pass, zero warnings, zero comments. The delivery tests use a pretend OpenWhispr and invented data |
+| `scripts/test.sh` | 90 tests pass, zero warnings, zero comments. The delivery tests use a pretend OpenWhispr and invented data |
 | Local connection from a signed app | A temporary app with the same signature options reached `/v1/health`, with and without an exception in `Info.plist`, so none was kept |
 
 ## With OpenWhispr 1.12.7, with Rafael (2026-12-15)

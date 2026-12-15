@@ -22,6 +22,7 @@ OpenWhispr has an optional cloud backup for notes. It is off by default, and the
 
 - A recording becomes a note without any step by Rafael, and the audio stays where it is.
 - The transcription request is not in the documentation that ships with OpenWhispr 1.12.7, so an update may change it. The project checks the version of the bridge and stops the delivery, never the download.
+- The project proves itself to OpenWhispr, but cannot check who answers on the port. If OpenWhispr crashes and leaves its file behind, another program on this Mac could take the port, see the path of a recording and pretend that a note was created. The audio itself is never sent, and it stays in `~/Music/Plaud`.
 - Rule 6 covers what this project does, not what OpenWhispr does with a note afterwards.
 
 ## Alternatives considered

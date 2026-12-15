@@ -13,6 +13,7 @@ final class DeliveryQueue {
         of: Void.self, bufferingPolicy: .bufferingNewest(1))
     private var waiting: [URL] = []
     private var failures: [URL: Int] = [:]
+    private var hasGivenUp = false
     private var lastNotice: String?
 
     init(
@@ -36,6 +37,12 @@ final class DeliveryQueue {
         arrivals.continuation.yield()
     }
 
+    func resume(from files: RecordingFiles) {
+        log.pending().map(files.savedFile)
+            .filter { FileManager.default.fileExists(atPath: $0.path) }
+            .forEach(add)
+    }
+
     func run() async throws {
         for await _ in arrivals.stream {
             while !waiting.isEmpty {
@@ -56,7 +63,7 @@ final class DeliveryQueue {
 
     func deliverAll() async throws {
         while !waiting.isEmpty { try await deliverNext() }
-        if !failures.isEmpty { throw BridgeError.deliveryFailed }
+        if hasGivenUp { throw BridgeError.deliveryFailed }
     }
 
     private func deliverNext() async throws {
@@ -73,6 +80,8 @@ final class DeliveryQueue {
                 return
             }
             finish(file)
+            failures[file] = nil
+            hasGivenUp = true
             report(
                 "Could not transcribe \(file.lastPathComponent). It will be tried again next time.")
         }
