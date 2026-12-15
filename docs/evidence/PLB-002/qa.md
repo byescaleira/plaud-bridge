@@ -1,0 +1,24 @@
+# PLB-002: QA
+
+Never write the text of a note, the bridge password, a serial number or a token in this file.
+
+## Without the real OpenWhispr (2026-12-15)
+
+| Check | Result |
+| --- | --- |
+| `scripts/test.sh` | 88 tests pass, zero warnings, zero comments. The delivery tests use a pretend OpenWhispr and invented data |
+| Local connection from a signed app | A temporary app with the same signature options reached `/v1/health`, with and without the exception in `Info.plist` |
+
+## With OpenWhispr 1.12.7, with Rafael (2026-12-15)
+
+| Step | Expected | Result |
+| --- | --- | --- |
+| `deliver` with three saved recordings | Three notes in "Plaud", exit code 0 | Passed. Rafael ran it; three "Note created" lines |
+| Title, duration, source file and folder | As in the canvas | Passed, read from OpenWhispr's database without the text. The notes are in the personal space and have no cloud copy |
+| The text, in Portuguese | Matches what was said | Passed: Rafael read the notes and confirmed. Recordings of 6.5 to 18 s, one voice |
+| `deliver` again | No new note | Passed: "Every recording was already delivered.", still three notes |
+| Audio files | Untouched | Still in `~/Music/Plaud`, and `ffmpeg` decodes the three without errors |
+| `watch` with OpenWhispr closed, then opened | Waits, then creates the note | Not run yet |
+| `watch` with a recording longer than 2 minutes | One note with the whole text | Not run yet |
+
+The notes did not show at first: the Notes tab was still on OpenWhispr's own introduction, which hides the list until "Get Started" is pressed.

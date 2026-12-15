@@ -37,7 +37,7 @@ You need Xcode 27, a recorder already paired with your Plaud account, and the Pl
 3. Sync every recording in the Plaud app, then get the identity: `scripts/run.sh identity --synced`.
 4. List and download: `scripts/run.sh list`, then `scripts/run.sh download 1`. Files go to `~/Music/Plaud`.
 5. Or leave it waiting: `scripts/run.sh watch`. Close the Plaud app on the phone and record; each recording that is not in `~/Music/Plaud` yet is saved there. Stop it with Control-C to use the Plaud app again. The Mac does not sleep on its own while it runs.
-6. For notes, open OpenWhispr and choose a local model under Settings > Speech to Text. `watch` then creates a note for each recording it saves. For recordings that were already in `~/Music/Plaud`, stop `watch` and run `scripts/run.sh deliver`.
+6. For notes, open OpenWhispr and choose a local model under Settings > Speech to Text. `watch` then creates a note for each recording it saves. For recordings that were already in `~/Music/Plaud`, stop `watch` and run `scripts/run.sh deliver`. If the Notes tab shows an introduction instead of your notes, press Get Started.
 
 **OpenWhispr has its own cloud backup.** It is off by default. If you turn it on, OpenWhispr copies these notes to its cloud too. plaud-bridge cannot tell whether it is on.
 
