@@ -40,10 +40,14 @@ final class RecorderLink: NSObject {
         defer { central.stopScan() }
         let found = try await nextSighting(before: .now + .seconds(40))
         let end = ContinuousClock.now + .seconds(8)
-        while let other = try? await nextSighting(before: end) {
-            guard other.serial == found.serial else { throw BridgeError.severalRecorders }
+        do {
+            while true {
+                let other = try await nextSighting(before: end)
+                guard other.serial == found.serial else { throw BridgeError.severalRecorders }
+            }
+        } catch BridgeError.recorderNotFound {
+            return found
         }
-        return found
     }
 
     private func scan(for serial: String) async throws -> Advertisement {

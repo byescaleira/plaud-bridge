@@ -71,7 +71,7 @@ enum BridgeError: Error, Equatable {
             "The recorder refused the download (status \(status))."
         case .keychain(let status): "The Keychain refused access (status \(status))."
         case .keysAlreadyRequested:
-            "The keys were already requested once and no usable answer was saved. Not asking again."
+            "The keys were already requested once and the answer was lost. Not asking again."
         case .accountRequest(let reason): "Plaud did not complete the request: \(reason)."
         case .unreadableAudio(let reason): "The audio failed the integrity check: \(reason)."
         }
