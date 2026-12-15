@@ -7,3 +7,4 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 
 - Project structure: constitution, roadmap, decisions and the SPDD index.
+- PolyForm Noncommercial 1.0.0 license.
