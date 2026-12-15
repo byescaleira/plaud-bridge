@@ -18,7 +18,14 @@ Never write the text of a note, the bridge password, a serial number or a token 
 | The text, in Portuguese | Matches what was said | Passed: Rafael read the notes and confirmed. Recordings of 6.5 to 18 s, one voice |
 | `deliver` again | No new note | Passed: "Every recording was already delivered.", still three notes |
 | Audio files | Untouched | Still in `~/Music/Plaud`, and `ffmpeg` decodes the three without errors |
-| `watch` with OpenWhispr closed, then opened | Waits, then creates the note | Not run yet |
+| `watch` with OpenWhispr closed, then opened | Waits, then creates the note | Passed. A 13.3 s recording was saved, "OpenWhispr is not open. Recordings will wait." appeared once, and the note was created 12 s after OpenWhispr was opened. Four notes in total, none repeated |
 | `watch` with a recording longer than 2 minutes | One note with the whole text | Not run yet |
 
 The notes did not show at first: the Notes tab was still on OpenWhispr's own introduction, which hides the list until "Get Started" is pressed.
+
+## Connection seen during this test
+
+- `watch` was started about 10 minutes after the previous run ended and found nothing for more than 3 minutes. Listening for 40 s showed only the name-only announcement.
+- It connected after Rafael opened and closed the Plaud app on the iPhone.
+- The connection dropped once, and `watch` came back by itself without the iPhone and saved the recording.
+- Why the recorder stops announcing itself is not known yet.
