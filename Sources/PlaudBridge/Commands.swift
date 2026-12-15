@@ -80,7 +80,7 @@ struct Commands {
     }
 
     private func list() async throws {
-        try await connect(savedIdentity())
+        try await link.connect(savedIdentity())
         let recordings = try await link.list()
         if recordings.isEmpty { print("The recorder has no recordings.") }
         for (index, recording) in recordings.enumerated() {
@@ -92,7 +92,7 @@ struct Commands {
     private func download(_ number: Int) async throws {
         let identity = try savedIdentity()
         let files = try RecordingFiles()
-        try await connect(identity)
+        try await link.connect(identity)
         let recordings = try await link.list()
         guard number <= recordings.count else { throw BridgeError.noSuchRecording }
         let recording = recordings[number - 1]
@@ -114,7 +114,7 @@ struct Commands {
         let partial = try files.openPartial(for: recording)
         defer { try? partial.handle.close() }
         let transfer = ResumingTransfer(byteCount: recording.byteCount) {
-            if !link.isReady { try await connect(identity) }
+            if !link.isReady { try await link.connect(identity) }
         } download: { position, receive in
             try await link.download(recording, from: position, receive: receive)
         }
@@ -135,12 +135,6 @@ struct Commands {
             let rate = Int(Double(received) / elapsed)
             print("Received at \(rate.formatted(.byteCount(style: .file))) per second")
         }
-    }
-
-    private func connect(_ identity: DeviceIdentity) async throws {
-        let known = try store.loadRecorder()
-        let opened = try await link.connect(identity, known: known)
-        if opened != known { try store.saveRecorder(opened) }
     }
 
     private func savedIdentity() throws -> DeviceIdentity {

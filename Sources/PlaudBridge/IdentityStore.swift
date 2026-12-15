@@ -28,7 +28,6 @@ struct IdentityStore {
         case signature
         case keyRequest = "key-request"
         case rawKeyResponse = "raw-key-response"
-        case recorder
     }
 
     private let vault: any Vault
@@ -73,14 +72,6 @@ struct IdentityStore {
 
     func saveRawKeyResponse(_ response: Data) throws {
         try write(response, to: .rawKeyResponse)
-    }
-
-    func loadRecorder() throws -> UUID? {
-        try read(.recorder).flatMap { String(data: $0, encoding: .utf8) }.flatMap(UUID.init)
-    }
-
-    func saveRecorder(_ identifier: UUID) throws {
-        try write(Data(identifier.uuidString.utf8), to: .recorder)
     }
 
     private func read(_ item: Item) throws -> Data? {

@@ -28,4 +28,8 @@ Never write a serial number, user id, token or key in this file.
 
 ## Open problem (2026-12-15)
 
-After the first successful `list`, the recorder stopped sending its full announcement, also after a new recording. The program now connects without it: the connection is accepted, but the recorder does not answer the account signature. Its standard Bluetooth battery level reads 0, but its screen shows charge, so that value is a default. A trace confirmed that the three signature blocks leave the Mac and that no packet comes back.
+The Note Pro shows up in Bluetooth as two devices with different identifiers. One sends the full announcement, with the serial and the protocol, and is the recorder. The other sends only the name, all the time, and is probably the Find My beacon.
+
+- After the first successful `list`, the full announcement was missing from every search.
+- A build that accepted the name-only device connected to it, sent the account signature and got no answer. That was the wrong device, so the change was undone.
+- In a listen-only record, the full announcement was present from 19:24:48 to 19:26:23 and absent for the rest of 19:12 to 19:27. In that period Rafael opened the Plaud app, closed it, waited a minute and made a short recording. The exact time of each step was not noted, so what starts and ends the announcement is not confirmed.
