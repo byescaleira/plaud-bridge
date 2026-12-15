@@ -38,6 +38,18 @@ Done with a temporary build, outside the repository, that uses this code but con
 | List after the download | The recording is still on the recorder |
 | Duration shown by our code | 18.36 s, wrong: Plaud adds a second stream to the file and we counted its time. Fixed, with a test |
 
+## `watch` on the recorder (2026-12-15)
+
+Run with `scripts/run.sh watch`, at commit 12131b4.
+
+| Check | Result |
+| --- | --- |
+| Waits, then connects by itself | Connected at 19:44:39, after Rafael closed the Plaud apps on the iPhone and on the Mac |
+| A new recording with the connection open | Started at 19:44:58, 17.3 s long, saved at 19:45:34 without any action. `afinfo` reads 17.28 s and `ffmpeg` decodes it without errors |
+| A recording already in `~/Music/Plaud` | Left alone |
+| A recording longer than 2 minutes | Not run. Rafael will use a real meeting for it |
+| Battery use with the connection open | Not measured |
+
 ## What we learned about the connection (2026-12-15)
 
 The Note Pro shows up in Bluetooth as two devices with different identifiers. One sends the full announcement, with the serial and the protocol, and is the recorder. The other sends only the name, all the time, and is probably the Find My beacon.
