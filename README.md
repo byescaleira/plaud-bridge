@@ -4,9 +4,8 @@
 </picture>
 
 ![Status](https://img.shields.io/badge/status-under%20construction-a9a8a3?labelColor=232227)
-![Access](https://img.shields.io/badge/access-internal-62626a?labelColor=232227)
 ![Platform](https://img.shields.io/badge/platform-macOS-a9a8a3?labelColor=232227)
-![License](https://img.shields.io/badge/license-all%20rights%20reserved-62626a?labelColor=232227)
+![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial-62626a?labelColor=232227)
 
 **plaud-bridge will bring recordings from a Plaud Note Pro to the Mac over Bluetooth and hand them to OpenWhispr, which transcribes them locally.** It is for Rafael's own recorder.
 
@@ -16,7 +15,7 @@ The recorder normally sends its audio through the Plaud app and Plaud's cloud. T
 
 ## Status
 
-Under construction. There is no code yet: the first change is being analyzed.
+Under construction. The code is on the [`feature/bluetooth-download`](https://github.com/byescaleira/plaud-bridge/tree/feature/bluetooth-download) branch and has not been tried on a real recorder yet.
 
 | | |
 | --- | --- |
@@ -24,13 +23,17 @@ Under construction. There is no code yet: the first change is being analyzed.
 | Runs on | macOS |
 | Recorder | Plaud Note Pro |
 
-No license yet. All rights reserved. Not affiliated with Plaud or OpenWhispr.
-
 ## Documents
 
 - [Roadmap](docs/roadmap.md): the phases
 - [Constitution](docs/constitution.md): the rules that always hold
 - [All documents](docs/README.md)
+
+## License
+
+[PolyForm Noncommercial 1.0.0](LICENSE.md). The source is open to read, use, change and share for noncommercial purposes. Commercial use needs permission.
+
+Not affiliated with Plaud or OpenWhispr. "Plaud" is a trademark of its owner.
 
 ---
 
