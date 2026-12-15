@@ -34,7 +34,7 @@ Done with a temporary build, outside the repository, that uses this code but con
 | --- | --- |
 | List with the connection open | Empty until the recording stopped, then one recording of 77,824 bytes |
 | Download | 100% in about 2 s, at 58 kB per second |
-| File | Opus, mono. `afinfo` reads 18.0 s and `ffmpeg` decodes it without errors, with sound (mean -15.5 dB). Nobody has listened to it yet |
+| File | Opus, mono. `afinfo` reads 18.0 s and `ffmpeg` decodes it without errors, with sound (mean -15.5 dB). Rafael listened to it and confirmed that it is his voice |
 | List after the download | The recording is still on the recorder |
 | Duration shown by our code | 18.36 s, wrong: Plaud adds a second stream to the file and we counted its time. Fixed, with a test |
 
