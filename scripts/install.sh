@@ -27,11 +27,18 @@ if [ -n "$(copies other)" ]; then
 fi
 
 PLAUD_BRIDGE_REQUIRE_CERTIFICATE=1 scripts/build.sh
-codesign --verify --strict ".build/$name.app"
 
 staged="$(mktemp -d "/Applications/.$name.XXXXXX")"
-trap 'rm -rf "$staged"' EXIT
+finish() {
+  if [ -e "$staged/previous.app" ] && [ ! -e "$target" ]; then
+    mv "$staged/previous.app" "$target"
+    echo "The new version was not installed. The previous one is back." >&2
+  fi
+  rm -rf "$staged"
+}
+trap finish EXIT
 ditto ".build/$name.app" "$staged/$name.app"
+codesign --verify --strict "$staged/$name.app"
 
 for pid in $(copies installed); do
   kill "$pid"
@@ -45,7 +52,7 @@ for pid in $(copies installed); do
   fi
 done
 
-rm -rf "$target"
+if [ -e "$target" ]; then mv "$target" "$staged/previous.app"; fi
 mv "$staged/$name.app" "$target"
 open "$target"
 echo "Installed in $target. Look for its icon in the menu bar."

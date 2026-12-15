@@ -43,6 +43,17 @@ struct BridgeTests {
         #expect(!BridgeError.accountRefused(1).isRetryable)
     }
 
+    @Test func startingOverKeepsWhoeverIsWaiting() async throws {
+        let mailbox = Mailbox<Int>()
+        mailbox.send(1)
+        mailbox.reset()
+        let waiting = Task { try await mailbox.next(within: .seconds(5)) }
+        try await Task.sleep(for: .milliseconds(20))
+        mailbox.reset()
+        mailbox.send(2)
+        #expect(try await waiting.value == 2)
+    }
+
     @Test func mailboxDeliversTimesOutAndFails() async throws {
         let mailbox = Mailbox<Int>()
         mailbox.send(1)

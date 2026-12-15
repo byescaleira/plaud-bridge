@@ -3,7 +3,7 @@ import PlaudProtocol
 
 struct RecordingFiles {
     private let partials: URL
-    private let destination: URL
+    let destination: URL
 
     init(
         support: URL = .applicationSupportDirectory, music: URL = .musicDirectory
@@ -86,6 +86,10 @@ struct RecordingFiles {
 
     static func name(of recording: Recording) -> String {
         formatter("yyyy-MM-dd HH.mm.ss").string(from: recording.startedAt)
+    }
+
+    static func startedAt(_ recording: Recording) -> Date? {
+        startedAt(URL(filePath: "\(name(of: recording)).ogg"))
     }
 
     static func startedAt(_ file: URL) -> Date? {

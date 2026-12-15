@@ -16,6 +16,7 @@ final class BridgeStation {
     private(set) var recent: [RecentRecording] = []
     private(set) var folderIsUnreadable = false
     private(set) var isWaitingForOpenWhispr = false
+    private(set) var isTranscribing = false
     private var watchProblem: Problem?
     private var deliveryProblem: Problem?
     private var failedNotes = 0
@@ -25,6 +26,11 @@ final class BridgeStation {
     @ObservationIgnored private var delivering: Task<Void, Never>?
     @ObservationIgnored private var round = 0
     @ObservationIgnored private var isAwake = false
+    @ObservationIgnored private var reading = 0
+    @ObservationIgnored private var patience: Task<Void, Never>?
+    @ObservationIgnored private var announced: Problem?
+
+    @ObservationIgnored var notify: @MainActor (Notice) -> Void = { _ in }
 
     init(
         queue: DeliveryQueue?, recordings: RecentRecordings?, deliveryProblem: Problem? = nil,
@@ -47,12 +53,20 @@ final class BridgeStation {
 
     var status: MenuStatus {
         MenuStatus(
-            recorder: recorder, problem: problem, failedNotes: failedNotes, now: currentTime)
+            recorder: recorder, problem: problem, failedNotes: failedNotes,
+            isTranscribing: isTranscribing, isWaitingForOpenWhispr: isWaitingForOpenWhispr,
+            now: currentTime)
     }
 
     var isReleased: Bool { recorder == .released }
     var canRelease: Bool { recorder != .released && recorder != .stopped }
     var canRetryNotes: Bool { queue != nil }
+    var folder: URL? { recordings?.folder }
+
+    var download: Download? {
+        guard case .downloading(let download) = recorder else { return nil }
+        return download
+    }
 
     func start() async {
         startWatching()
@@ -60,8 +74,14 @@ final class BridgeStation {
         await refresh()
     }
 
+    func block(_ problem: Problem) {
+        watchProblem = problem
+        recorder = .stopped
+    }
+
     func release() async {
         round += 1
+        patience?.cancel()
         watchProblem = nil
         recorder = .released
         updateSleep()
@@ -82,29 +102,38 @@ final class BridgeStation {
 
     func retry() {
         if watchProblem != nil { startWatching() }
-        if let queue, deliveryProblem != nil {
-            deliveryProblem = nil
+        guard let queue else { return }
+        if deliveryProblem != nil {
+            if queue.isEmpty { deliveryProblem = nil }
             queue.repeatNotices()
-            if delivering == nil { startDelivering() }
         }
+        queue.retryAbandoned()
+        resumeDelivering()
+        Task { await refresh() }
     }
 
     func retry(_ recording: RecentRecording) async {
         queue?.retry(recording.file)
+        resumeDelivering()
         await refresh()
     }
 
     func refresh() async {
+        reading += 1
+        let current = reading
         currentTime = now()
-        failedNotes = queue?.abandoned.count ?? 0
         do {
             guard let recordings else { throw CocoaError(.fileReadUnknown) }
-            recent = try await recordings.latest()
+            let latest = try await recordings.latest()
+            guard current == reading else { return }
+            recent = latest
             folderIsUnreadable = false
         } catch {
+            guard current == reading else { return }
             recent = []
             folderIsUnreadable = true
         }
+        failedNotes = queue?.abandoned.count ?? 0
     }
 
     func searchStarted() {
@@ -128,6 +157,13 @@ final class BridgeStation {
             deliveryProblem = Problem(
                 title: .unexpected, hint: MenuText.recordingsStillSaved.localized)
         }
+        isTranscribing = queue?.transcribing != nil
+        switch event {
+        case .created(let name): Self.startedAt(name).map { notify(.note($0)) }
+        case .gaveUp(let name): Self.startedAt(name).map { notify(.recordingWithoutNote($0)) }
+        default: break
+        }
+        announceProblem()
         updateSleep()
         Task { await refresh() }
     }
@@ -136,6 +172,7 @@ final class BridgeStation {
         round += 1
         let current = round
         watchProblem = nil
+        announceProblem()
         search()
         updateSleep()
         let previous = watching
@@ -157,6 +194,7 @@ final class BridgeStation {
                 watchProblem = Problem(error)
                 recorder = .stopped
                 updateSleep()
+                announceProblem()
             }
         }
     }
@@ -171,6 +209,7 @@ final class BridgeStation {
             } catch {
                 deliveryProblem = Problem(error)
                 delivering = nil
+                announceProblem()
             }
         }
     }
@@ -181,11 +220,19 @@ final class BridgeStation {
         case .connected: recorder = .connected
         case .bluetoothOff: recorder = .bluetoothOff
         case .downloading(let position, let total):
-            recorder = .downloading(position: position, total: total)
+            recorder = .downloading(Download(position: position, total: total))
+            if position > 1 { Task { await refresh() } }
+        case .downloadProgress(let recording, let fraction):
+            guard var download else { return }
+            download.startedAt = RecordingFiles.startedAt(recording)
+            download.fraction = fraction
+            recorder = .downloading(download)
         case .downloadsFinished:
             recorder = .connected
             Task { await refresh() }
-        case .recordingRefused(let error): watchProblem = Problem(error)
+        case .recordingRefused(let error):
+            watchProblem = Problem(error)
+            announceProblem()
         }
         updateSleep()
     }
@@ -193,11 +240,26 @@ final class BridgeStation {
     private func search() {
         recorder = .searching(since: now())
         currentTime = now()
-        Task { [weak self] in
+        patience?.cancel()
+        patience = Task { [weak self] in
             try? await Task.sleep(for: .seconds(MenuStatus.patience))
-            guard let self else { return }
+            guard !Task.isCancelled, let self else { return }
             currentTime = now()
         }
+    }
+
+    private func resumeDelivering() {
+        if delivering == nil { startDelivering() } else { queue?.wake() }
+    }
+
+    private func announceProblem() {
+        guard problem != announced else { return }
+        announced = problem
+        if let problem { notify(.problem(problem)) }
+    }
+
+    private static func startedAt(_ name: String) -> Date? {
+        RecordingFiles.startedAt(URL(filePath: name))
     }
 
     private func updateSleep() {

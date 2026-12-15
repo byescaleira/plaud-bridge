@@ -13,6 +13,7 @@ private final class FakeRecorder {
     var forgetsSavedFiles = false
     var events: [String] = []
     var seen: [WatchEvent] = []
+    var progress: [String] = []
     var messages: [String] { seen.compactMap(\.terminalText) }
 
     func connect() throws {
@@ -51,9 +52,14 @@ struct RecordingWatchTests {
         } isSaved: {
             recorder.saved.contains($0.sessionID)
         } download: {
+            $1(0.5)
             try recorder.download($0)
         } report: {
-            recorder.seen.append($0)
+            if case .downloadProgress(let recording, let fraction) = $0 {
+                recorder.progress.append("\(recording.sessionID) \(fraction)")
+            } else {
+                recorder.seen.append($0)
+            }
         }.run()
     }
 
@@ -61,6 +67,7 @@ struct RecordingWatchTests {
         recorder.lists = Array(repeating: .success([newer, older]), count: 4)
         await #expect(throws: CancellationError.self) { try await run() }
         #expect(recorder.events == ["connect", "download 1", "download 2"])
+        #expect(recorder.progress == ["1 0.5", "2 0.5"])
     }
 
     @Test func leavesSavedRecordingsAlone() async {
@@ -187,7 +194,7 @@ struct RecordingWatchTests {
             []
         } isSaved: { _ in
             true
-        } download: { _ in
+        } download: { _, _ in
         } report: { _ in
         }
         #expect(watch.silenceLimit == .seconds(1_800))

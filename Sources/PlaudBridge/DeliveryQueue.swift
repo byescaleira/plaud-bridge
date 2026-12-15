@@ -38,10 +38,14 @@ final class DeliveryQueue {
     private var waiting: [URL] = []
     private var failures: [URL: Int] = [:]
     private var lastNotice: DeliveryEvent?
+    private var abandonedFiles: Set<URL> = []
+    private var pause: Task<Void, any Error>?
 
     var report: @MainActor (DeliveryEvent) -> Void
-    private(set) var abandoned: Set<String> = []
     private(set) var transcribing: String?
+
+    var abandoned: Set<String> { Set(abandonedFiles.map(\.lastPathComponent)) }
+    var isEmpty: Bool { waiting.isEmpty }
 
     init(
         client: OpenWhisprClient, log: DeliveryLog, interval: Duration = .seconds(30),
@@ -67,8 +71,16 @@ final class DeliveryQueue {
 
     func retry(_ file: URL) {
         failures[file] = nil
-        abandoned.remove(file.lastPathComponent)
+        abandonedFiles.remove(file)
         add(file)
+    }
+
+    func retryAbandoned() {
+        abandonedFiles.forEach(retry)
+    }
+
+    func wake() {
+        pause?.cancel()
     }
 
     func repeatNotices() {
@@ -89,11 +101,11 @@ final class DeliveryQueue {
                     try await deliverNext()
                 } catch BridgeError.openWhisprNotOpen {
                     notice(.waitingForApp)
-                    try await Task.sleep(for: interval)
+                    try await rest()
                 } catch let error as BridgeError {
                     guard case .openWhisprRefused(let reason) = error else { throw error }
                     notice(.refused(reason))
-                    try await Task.sleep(for: interval)
+                    try await rest()
                 }
             }
         }
@@ -103,6 +115,18 @@ final class DeliveryQueue {
     func deliverAll() async throws {
         while !waiting.isEmpty { try await deliverNext() }
         if !abandoned.isEmpty { throw BridgeError.deliveryFailed }
+    }
+
+    private func rest() async throws {
+        let pause = Task { [interval] in try await Task.sleep(for: interval) }
+        self.pause = pause
+        defer { self.pause = nil }
+        await withTaskCancellationHandler {
+            _ = await pause.result
+        } onCancel: {
+            pause.cancel()
+        }
+        try Task.checkCancellation()
     }
 
     private func deliverNext() async throws {
@@ -120,7 +144,7 @@ final class DeliveryQueue {
             }
             finish(file)
             failures[file] = nil
-            abandoned.insert(file.lastPathComponent)
+            abandonedFiles.insert(file)
             report(.gaveUp(file.lastPathComponent))
         }
     }

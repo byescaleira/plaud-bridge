@@ -7,6 +7,7 @@ enum WatchEvent: Equatable {
     case connectionLost
     case bluetoothOff
     case downloading(position: Int, total: Int)
+    case downloadProgress(Recording, Double)
     case downloadsFinished
     case recordingRefused(BridgeError)
 
@@ -16,7 +17,7 @@ enum WatchEvent: Equatable {
         case .connected: "Connected. New recordings will be saved as they appear."
         case .connectionLost: "Connection lost. Looking for the recorder again."
         case .bluetoothOff: "Bluetooth is off. Waiting for it to come back."
-        case .downloading, .downloadsFinished: nil
+        case .downloading, .downloadProgress, .downloadsFinished: nil
         case .recordingRefused(let error): error.message
         }
     }
@@ -30,7 +31,9 @@ struct RecordingWatch {
     let disconnect: @MainActor () async -> Void
     let list: @MainActor () async throws -> [Recording]
     let isSaved: @MainActor (Recording) -> Bool
-    let download: @MainActor (Recording) async throws -> Void
+    let download:
+        @MainActor (_ recording: Recording, _ progress: @MainActor (Double) -> Void) async throws ->
+            Void
     let report: @MainActor (WatchEvent) -> Void
 
     func run() async throws {
@@ -59,7 +62,9 @@ struct RecordingWatch {
                 for (index, recording) in ready.enumerated() {
                     report(.downloading(position: index + 1, total: ready.count))
                     do {
-                        try await download(recording)
+                        try await download(recording) {
+                            report(.downloadProgress(recording, $0))
+                        }
                         handled.insert(recording.sessionID)
                     } catch let error as BridgeError where error.concernsOneRecording {
                         handled.insert(recording.sessionID)

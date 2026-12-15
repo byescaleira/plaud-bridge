@@ -13,7 +13,7 @@
 - Run the same program in the menu bar, and register it once to open with the Mac. Turning that off is respected.
 - Hold the connection to the recorder until Rafael releases it from the menu. Releasing lasts until Rafael reconnects or the program restarts.
 - Keep the connection while Bluetooth reports it as up, even when the recorder does not answer. Start over only after 30 minutes without an answer.
-- Show state only through the menu bar icon and the menu. No notifications.
+- Show state only through the menu bar icon and the menu. No notifications. Replaced by [ADR 0008](0008-show-the-recorder-in-a-particle-panel.md).
 
 ## Consequences
 

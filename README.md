@@ -41,12 +41,16 @@ You need Xcode 27, a recorder already paired with your Plaud account, and the Pl
 
 ## In the menu bar
 
-The app opens with the Mac, waits for the recorder, saves each new recording in `~/Music/Plaud` and hands it to OpenWhispr. The menu follows the language of the Mac, in English or Brazilian Portuguese.
+The app opens with the Mac, waits for the recorder, saves each new recording in `~/Music/Plaud` and hands it to OpenWhispr. Click the icon to open the panel. It follows the language of the Mac, in English or Brazilian Portuguese.
 
-- **The icon** shows whether the recorder is connected, being looked for, downloading or released, or whether something needs you.
-- **Latest recordings** shows the last five and whether each one has a note. Each one can be shown in Finder, and one without a note can be tried again.
+- **The icon** is a small globe of dots. Its shape shows whether the recorder is connected, being looked for, downloading or released, whether a recording is being transcribed, or whether something needs you.
+- **The globe** in the panel changes shape with the same states, fills up as a recording arrives, and stays still when macOS is set to reduce motion.
+- **Latest recordings** shows the last five with their waveform and whether each one has a note. Press play to listen, or click the waveform to jump. Control-click to show the file in Finder. One without a note can be tried again.
 - **Release recorder** lets the Plaud app use the recorder. Choose Reconnect to bring it back. Restarting the app also reconnects.
-- **Open at login** turns the automatic start on or off.
+- **The settings button** has Open at login, OpenWhispr and Quit.
+- **Notifications** tell you, without sound, when a note is ready or something needs you while the panel is closed. They show the day and time of the recording, never its text. macOS asks for permission when the first note is ready.
+
+OpenWhispr cannot be asked to open a note that exists only on this Mac, so the buttons and the notifications open OpenWhispr itself.
 
 macOS asks for the Keychain and Bluetooth the first time. The Mac can sleep while the app waits; it stays awake only during a download or a transcription.
 

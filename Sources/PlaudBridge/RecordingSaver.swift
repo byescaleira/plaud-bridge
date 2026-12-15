@@ -6,15 +6,20 @@ struct RecordingSaver {
     let files: RecordingFiles
     let report: @MainActor (String) -> Void
 
-    func save(_ recording: Recording, identity: DeviceIdentity) async throws {
-        try await receive(recording, identity: identity)
+    func save(
+        _ recording: Recording, identity: DeviceIdentity,
+        progress: @MainActor (Double) -> Void = { _ in }
+    ) async throws {
+        try await receive(recording, identity: identity, progress: progress)
         let duration = try files.finish(
             recording, privateKey: DevicePrivateKey(pem: identity.privateKeyPEM))
         let seconds = duration.formatted(.number.precision(.fractionLength(1)))
         report("Saved \(files.finalFile(for: recording).path) (\(seconds) s)")
     }
 
-    private func receive(_ recording: Recording, identity: DeviceIdentity) async throws {
+    private func receive(
+        _ recording: Recording, identity: DeviceIdentity, progress: @MainActor (Double) -> Void
+    ) async throws {
         let partial = try files.openPartial(for: recording)
         defer { try? partial.handle.close() }
         let transfer = ResumingTransfer(byteCount: recording.byteCount) {
@@ -25,9 +30,16 @@ struct RecordingSaver {
         let start = ContinuousClock.now
         var received = 0
         var reported = 0
+        var percent = partial.position * 100 / recording.byteCount
+        progress(Double(percent) / 100)
         try await transfer.run(from: partial.position) { chunk in
             try partial.handle.write(contentsOf: chunk)
             received += chunk.count
+            let current = (partial.position + received) * 100 / recording.byteCount
+            if current > percent {
+                percent = current
+                progress(Double(percent) / 100)
+            }
             let tenth = (partial.position + received) * 10 / recording.byteCount
             if tenth > reported {
                 reported = tenth
@@ -59,7 +71,7 @@ extension RecordingWatch {
         } isSaved: {
             FileManager.default.fileExists(atPath: files.finalFile(for: $0).path)
         } download: {
-            try await saver.save($0, identity: identity)
+            try await saver.save($0, identity: identity, progress: $1)
             queue?.add(files.finalFile(for: $0))
         } report: {
             report($0)

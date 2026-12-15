@@ -2,17 +2,17 @@ import AppKit
 import SwiftUI
 
 struct BridgeApp: App {
-    private static var lock: InstanceLock?
+    fileprivate static var lock: InstanceLock?
 
     @NSApplicationDelegateAdaptor(BridgeDelegate.self) private var delegate
 
     var body: some Scene {
         MenuBarExtra {
-            BridgeMenu(station: delegate.station, login: delegate.login)
+            BridgePanel(model: delegate.model)
         } label: {
-            BridgeIcon(status: delegate.station.status)
+            BridgeIcon(status: delegate.model.station.status)
         }
-        .menuBarExtraStyle(.menu)
+        .menuBarExtraStyle(.window)
     }
 
     static func start() {
@@ -28,20 +28,19 @@ struct BridgeApp: App {
 }
 
 final class BridgeDelegate: NSObject, NSApplicationDelegate {
-    let station = BridgeStation.live()
-    let login = LoginItem()
+    let model = PanelModel(
+        station: .live(), login: LoginItem(), player: RecordingPlayer(), waveforms: Waveforms(),
+        announcer: NoteAnnouncer(center: SystemNotices()))
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        login.registerOnce()
-        NotificationCenter.default.addObserver(
-            self, selector: #selector(menuOpened),
-            name: NSMenu.didBeginTrackingNotification, object: nil)
-        Task { await station.start() }
-    }
-
-    @objc private func menuOpened() {
-        login.refresh()
-        Task { await station.refresh() }
+        model.login.registerOnce()
+        guard BridgeApp.lock != nil else {
+            model.station.block(
+                Problem(
+                    title: .notStarted, hint: MenuText.openItAgain.localized, remedy: nil))
+            return
+        }
+        Task { await model.station.start() }
     }
 }
 

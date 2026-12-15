@@ -29,6 +29,11 @@ if [ -z "$identity" ]; then
   echo "No Apple Development certificate was found. Using a local signature." >&2
   identity="-"
 fi
+if [ "$identity" = "-" ] && [ -n "${PLAUD_BRIDGE_REQUIRE_CERTIFICATE:-}" ]; then
+  echo "Installing needs an Apple Development certificate, not a local signature." >&2
+  echo "Unset PLAUD_BRIDGE_SIGN_IDENTITY and try again." >&2
+  exit 1
+fi
 
 swift build -c release --product plaud-bridge -Xswiftc -warnings-as-errors
 app=".build/plaud-bridge.app"

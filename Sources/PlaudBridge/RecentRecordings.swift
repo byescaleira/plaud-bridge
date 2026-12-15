@@ -27,16 +27,10 @@ struct RecentRecording: Identifiable, Equatable {
 
     var id: URL { file }
 
-    var summary: String {
-        var day = Date.FormatStyle(date: .abbreviated, time: .shortened)
-        day.timeZone = .gmt
-        let duration = length.map {
-            Duration.seconds($0.rounded()).formatted(
-                .units(
-                    allowed: [.hours, .minutes, .seconds], width: .narrow, maximumUnitCount: 2))
-        }
-        return [startedAt.formatted(day), duration, note.text.localized]
-            .compactMap(\.self).joined(separator: " · ")
+    var duration: String? { length.map(RecordingText.duration) }
+
+    var detail: String {
+        [duration, note.text.localized].compactMap(\.self).joined(separator: " · ")
     }
 }
 
@@ -45,6 +39,8 @@ final class RecentRecordings {
     private let log: DeliveryLog?
     private let queue: DeliveryQueue?
     private var lengths: [URL: TimeInterval] = [:]
+
+    var folder: URL { files.destination }
 
     init(files: RecordingFiles, log: DeliveryLog?, queue: DeliveryQueue?) {
         self.files = files

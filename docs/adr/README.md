@@ -27,3 +27,4 @@ Each decision that shapes plaud-bridge beyond a single change gets a short recor
 | [0005](0005-hand-recordings-to-openwhispr-on-this-mac.md) | Hand recordings to OpenWhispr on this Mac | Accepted |
 | [0006](0006-keep-the-recorder-connected-from-the-menu-bar.md) | Keep the recorder connected from a menu bar app | Accepted |
 | [0007](0007-sign-with-an-apple-development-certificate.md) | Sign the app with an Apple Development certificate | Accepted |
+| [0008](0008-show-the-recorder-in-a-particle-panel.md) | Show the recorder in a particle panel | Accepted |

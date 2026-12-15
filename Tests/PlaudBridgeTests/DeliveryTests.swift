@@ -331,9 +331,9 @@ final class DeliveryQueueTests {
             return listings < 40 ? [recordings[0]] : recordings.reversed()
         } isSaved: {
             saved.contains($0.sessionID)
-        } download: {
-            saved.append($0.sessionID)
-            queue.add(files[Int($0.sessionID) - 1])
+        } download: { recording, _ in
+            saved.append(recording.sessionID)
+            queue.add(files[Int(recording.sessionID) - 1])
         } report: { _ in
         }
         let watching = Task { try await watch.run() }

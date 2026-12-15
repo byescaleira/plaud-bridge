@@ -1,12 +1,25 @@
 import Foundation
 
+struct Download: Equatable {
+    let position: Int
+    let total: Int
+    var startedAt: Date?
+    var fraction = 0.0
+}
+
 enum RecorderState: Equatable {
     case searching(since: Date)
     case bluetoothOff
     case connected
-    case downloading(position: Int, total: Int)
+    case downloading(Download)
     case released
     case stopped
+}
+
+enum Notice: Equatable {
+    case note(Date)
+    case recordingWithoutNote(Date)
+    case problem(Problem)
 }
 
 struct Problem: Equatable {
@@ -25,16 +38,27 @@ struct MenuStatus: Equatable {
         case attention
         case released
         case downloading
+        case transcribing
+        case bluetoothOff
         case searching
         case connected
+    }
 
-        var symbol: String {
+    enum Action: Equatable {
+        case release
+        case reconnect
+        case retry
+        case openOpenWhispr
+        case turnOnBluetooth
+        case allowBluetooth
+
+        var title: MenuText {
             switch self {
-            case .attention: "waveform.badge.exclamationmark"
-            case .released: "waveform.slash"
-            case .downloading: "arrow.down.circle"
-            case .searching: "waveform.badge.magnifyingglass"
-            case .connected: "waveform"
+            case .release: .release
+            case .reconnect: .reconnect
+            case .retry: .tryAgain
+            case .openOpenWhispr: .openOpenWhispr
+            case .turnOnBluetooth, .allowBluetooth: .openSystemSettings
             }
         }
     }
@@ -44,52 +68,104 @@ struct MenuStatus: Equatable {
     let appearance: Appearance
     let title: String
     let hint: String?
+    let action: Action?
 
-    init(recorder: RecorderState, problem: Problem?, failedNotes: Int, now: Date) {
-        let title = Self.title(of: recorder)
+    init(
+        recorder: RecorderState, problem: Problem?, failedNotes: Int, isTranscribing: Bool = false,
+        isWaitingForOpenWhispr: Bool = false, now: Date
+    ) {
+        let canRelease = recorder != .released && recorder != .stopped
         if let problem {
             appearance = .attention
-            self.title = problem.title.localized
+            title = problem.title.localized
             hint = problem.hint
-        } else if failedNotes > 0 {
+            switch problem.remedy {
+            case .retry: action = .retry
+            case .bluetoothSettings: action = .allowBluetooth
+            case nil: action = canRelease ? .release : nil
+            }
+            return
+        }
+        if failedNotes > 0 {
             appearance = .attention
-            self.title = MenuText.recordingWithoutNote.localized
-            hint = title
+            title = MenuText.recordingWithoutNote.localized
+            hint = MenuText.recordingsStillSaved.localized
+            action = .retry
+            return
+        }
+        appearance = Self.appearance(of: recorder, isTranscribing: isTranscribing)
+        title = Self.title(of: appearance)
+        let isIdle = appearance == .connected || appearance == .searching
+        if isWaitingForOpenWhispr, isIdle || appearance == .released {
+            hint = MenuText.waitingForOpenWhispr.localized
+            action = appearance == .released ? .reconnect : .openOpenWhispr
         } else {
-            appearance = Self.appearance(of: recorder)
-            self.title = title
-            hint = Self.hint(for: recorder, now: now)
+            hint = Self.hint(of: appearance, recorder: recorder, now: now)
+            action = Self.action(of: appearance)
         }
     }
 
-    private static func appearance(of recorder: RecorderState) -> Appearance {
+    private static func appearance(
+        of recorder: RecorderState, isTranscribing: Bool
+    ) -> Appearance {
         switch recorder {
         case .released: .released
-        case .downloading: .downloading
-        case .searching, .bluetoothOff: .searching
-        case .connected: .connected
         case .stopped: .attention
+        case .downloading: .downloading
+        case _ where isTranscribing: .transcribing
+        case .bluetoothOff: .bluetoothOff
+        case .searching: .searching
+        case .connected: .connected
         }
     }
 
-    private static func title(of recorder: RecorderState) -> String {
-        switch recorder {
-        case .searching: MenuText.searching.localized
-        case .bluetoothOff: MenuText.bluetoothOff.localized
-        case .connected: MenuText.connected.localized
-        case .downloading(let position, let total) where total > 1:
-            String(format: MenuText.downloadingMany.localized, position, total)
-        case .downloading: MenuText.downloading.localized
-        case .released: MenuText.released.localized
-        case .stopped: MenuText.stopped.localized
+    private static func title(of appearance: Appearance) -> String {
+        let text: MenuText =
+            switch appearance {
+            case .attention: .stopped
+            case .released: .released
+            case .downloading: .recordingArrived
+            case .transcribing: .turningIntoText
+            case .bluetoothOff: .bluetoothOff
+            case .searching: .searching
+            case .connected: .readyToListen
+            }
+        return text.localized
+    }
+
+    private static func hint(
+        of appearance: Appearance, recorder: RecorderState, now: Date
+    ) -> String? {
+        switch appearance {
+        case .attention: return nil
+        case .released: return MenuText.plaudAppCanUseIt.localized
+        case .transcribing: return MenuText.allOnThisMac.localized
+        case .bluetoothOff: return MenuText.turnOnBluetooth.localized
+        case .connected: return MenuText.connected.localized
+        case .downloading:
+            guard case .downloading(let download) = recorder else { return nil }
+            let percent = download.fraction.formatted(.percent.precision(.fractionLength(0)))
+            guard download.total > 1 else {
+                return String(format: MenuText.downloadingPercent.localized, percent)
+            }
+            return String(
+                format: MenuText.downloadingMany.localized, download.position, download.total,
+                percent)
+        case .searching:
+            guard case .searching(let since) = recorder,
+                now.timeIntervalSince(since) >= patience
+            else { return MenuText.keepItNearby.localized }
+            return MenuText.phoneMayHoldIt.localized
         }
     }
 
-    private static func hint(for recorder: RecorderState, now: Date) -> String? {
-        guard case .searching(let since) = recorder,
-            now.timeIntervalSince(since) >= patience
-        else { return nil }
-        return MenuText.phoneMayHoldIt.localized
+    private static func action(of appearance: Appearance) -> Action? {
+        switch appearance {
+        case .attention: .retry
+        case .released: .reconnect
+        case .bluetoothOff: .turnOnBluetooth
+        case .downloading, .transcribing, .searching, .connected: .release
+        }
     }
 }
 
