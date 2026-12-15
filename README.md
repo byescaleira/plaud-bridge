@@ -11,7 +11,7 @@
 
 ## Status
 
-Under construction. One short recording has been downloaded from a real Note Pro with a test build that keeps the connection open. The published commands connect once per call and often miss the recorder, which announces itself only for a short time.
+Under construction. One short recording has been downloaded from a real Note Pro with a test build that keeps the connection open, which is now the `watch` command. `list` and `download` connect once per call and often miss the recorder, which announces itself only for a short time.
 
 | | |
 | --- | --- |
@@ -35,6 +35,7 @@ You need Xcode 27, a recorder already paired with your Plaud account, and the Pl
 2. Find the recorder: `scripts/run.sh scan`.
 3. Sync every recording in the Plaud app, then get the identity: `scripts/run.sh identity --synced`.
 4. List and download: `scripts/run.sh list`, then `scripts/run.sh download 1`. Files go to `~/Music/Plaud`.
+5. Or leave it waiting: `scripts/run.sh watch`. Close the Plaud app on the phone and record; each recording that is not in `~/Music/Plaud` yet is saved there. Stop it with Control-C to use the Plaud app again. The Mac does not sleep on its own while it runs.
 
 **Read this before step 3.** It asks Plaud for the key pair of your recorder. Nobody has documented whether Plaud returns the existing pair or creates a new one. A new pair could make older recordings unreadable or force you to pair the Plaud app again. The program asks only once.
 

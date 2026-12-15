@@ -43,7 +43,7 @@ enum BridgeError: Error, Equatable {
     var message: String {
         switch self {
         case .usage:
-            "Usage: plaud-bridge scan | identity --synced | list | download <number>"
+            "Usage: plaud-bridge scan | identity --synced | list | download <number> | watch"
         case .recorderNotFound:
             "No Plaud recorder found. Close the Plaud apps and wake the recorder."
         case .unsupportedProtocol(let version): "Unsupported protocol \(version)."
@@ -78,6 +78,13 @@ enum BridgeError: Error, Equatable {
             "The keys were already requested once and the answer was lost. Not asking again."
         case .accountRequest(let reason): "Plaud did not complete the request: \(reason)."
         case .unreadableAudio(let reason): "The audio failed the integrity check: \(reason)."
+        }
+    }
+
+    var concernsOneRecording: Bool {
+        switch self {
+        case .unreadableAudio, .downloadRefused: true
+        default: false
         }
     }
 

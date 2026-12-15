@@ -7,6 +7,7 @@ struct Commands {
         case identity
         case list
         case download(Int)
+        case watch
 
         init(_ arguments: [String]) throws {
             switch arguments {
@@ -14,6 +15,7 @@ struct Commands {
             case ["identity"]: throw BridgeError.syncFirst
             case ["identity", "--synced"]: self = .identity
             case ["list"]: self = .list
+            case ["watch"]: self = .watch
             default:
                 guard arguments.count == 2, arguments[0] == "download",
                     let number = Int(arguments[1]), number > 0
@@ -57,6 +59,7 @@ struct Commands {
         case .identity: try await identity()
         case .list: try await list()
         case .download(let number): try await download(number)
+        case .watch: try await watch()
         }
     }
 
@@ -101,11 +104,37 @@ struct Commands {
             print("Already downloaded: \(final.path)")
             return
         }
+        try await save(recording, identity: identity, files: files)
+    }
+
+    private func watch() async throws {
+        let identity = try savedIdentity()
+        let files = try RecordingFiles()
+        try await RecordingWatch {
+            link.isReady
+        } connect: {
+            try await link.connect(identity)
+        } disconnect: {
+            await link.disconnect()
+        } list: {
+            try await link.list()
+        } isSaved: {
+            FileManager.default.fileExists(atPath: files.finalFile(for: $0).path)
+        } download: {
+            try await save($0, identity: identity, files: files)
+        } report: {
+            print($0)
+        }.run()
+    }
+
+    private func save(
+        _ recording: Recording, identity: DeviceIdentity, files: RecordingFiles
+    ) async throws {
         try await receive(recording, identity: identity, files: files)
         let duration = try files.finish(
             recording, privateKey: DevicePrivateKey(pem: identity.privateKeyPEM))
         let seconds = duration.formatted(.number.precision(.fractionLength(1)))
-        print("Saved \(final.path) (\(seconds) s)")
+        print("Saved \(files.finalFile(for: recording).path) (\(seconds) s)")
     }
 
     private func receive(
