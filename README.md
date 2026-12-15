@@ -1,0 +1,37 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/header-dark.svg">
+  <img src="docs/readme/header-light.svg" alt="plaud-bridge" width="100%">
+</picture>
+
+![Status](https://img.shields.io/badge/status-under%20construction-a9a8a3?labelColor=232227)
+![Access](https://img.shields.io/badge/access-internal-62626a?labelColor=232227)
+![Platform](https://img.shields.io/badge/platform-macOS-a9a8a3?labelColor=232227)
+![License](https://img.shields.io/badge/license-all%20rights%20reserved-62626a?labelColor=232227)
+
+**plaud-bridge will bring recordings from a Plaud Note Pro to the Mac over Bluetooth and hand them to OpenWhispr, which transcribes them locally.** It is for Rafael's own recorder.
+
+## What it is for
+
+The recorder normally sends its audio through the Plaud app and Plaud's cloud. This project aims for a direct path: recorder, Mac, local transcription. Plaud's service is still needed once, to obtain the identity the recorder asks for.
+
+## Status
+
+Under construction. There is no code yet: the first change is being analyzed.
+
+| | |
+| --- | --- |
+| Owner | Rafael Escaleira |
+| Runs on | macOS |
+| Recorder | Plaud Note Pro |
+
+No license yet. All rights reserved. Not affiliated with Plaud or OpenWhispr.
+
+## Documents
+
+- [Roadmap](docs/roadmap.md): the phases
+- [Constitution](docs/constitution.md): the rules that always hold
+- [All documents](docs/README.md)
+
+---
+
+<sub>Part of <a href="https://byescaleira.com">byescaleira</a></sub>

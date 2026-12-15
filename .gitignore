@@ -1,0 +1,84 @@
+# byescaleira repository standard: common rules for every repository.
+# Join this file with the one for the repository's technology and keep the repository's own lines.
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Editors
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+*~
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.jks
+*.keystore
+.netrc
+id_rsa*
+id_ed25519*
+secrets/
+
+# Logs and temporary files
+*.log
+tmp/
+.tmp/
+
+# Claude Code: agent worktrees and personal settings
+.claude/worktrees/
+.claude/settings.local.json
+CLAUDE.local.md
+
+# byescaleira repository standard: Apple platforms (Xcode, Swift Package Manager).
+# Starts from templates/app/.gitignore. Use together with common.gitignore.
+
+# Xcode user settings
+xcuserdata/
+*.xcuserstate
+
+# Build output
+DerivedData/
+build/
+.build/
+.swiftpm/
+*.hmap
+
+# App packaging
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# Playgrounds
+timeline.xctimeline
+playground.xcworkspace
+
+# Tools
+.tools/
+.swiftlint_cache/
+
+# Carthage
+Carthage/Build/
+
+# fastlane
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots/**/*.png
+fastlane/test_output
+
+# Recordings and device identity never enter the repository
+*.plaud
+*.ogg
+*.opus
+*.mp3
+*.wav
