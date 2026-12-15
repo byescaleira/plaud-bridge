@@ -65,6 +65,7 @@ struct OpenWhisprClient {
     }
 
     static let folderName = "Plaud"
+    static let personalFolderName = "Personal"
     static let noteLimit = 100_000
 
     var address: @MainActor () throws -> BridgeAddress? = { try BridgeAddress.read() }
@@ -115,7 +116,9 @@ struct OpenWhisprClient {
 
     private func personalFolders() async throws -> (existing: Int?, spaces: Set<Int>) {
         let folders: [Folder] = try await call(.listFolders)
-        let spaces = Set(folders.filter { $0.isDefault == 1 }.compactMap(\.spaceID))
+        let spaces = Set(
+            folders.filter { $0.isDefault == 1 && $0.name == Self.personalFolderName }
+                .compactMap(\.spaceID))
         guard !spaces.isEmpty else { throw BridgeError.openWhisprNotSupported }
         let existing = folders.first { folder in
             folder.name == Self.folderName && folder.spaceID.map(spaces.contains) == true

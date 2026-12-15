@@ -370,9 +370,13 @@ struct OpenWhisprClientTests {
     }
 
     @Test func neverUsesATeamFolder() async throws {
-        app.folders.append(["id": 7, "name": "Plaud", "is_default": 0, "space_id": 3])
+        let team: [[String: Any]] = [
+            ["id": 7, "name": "Plaud", "is_default": 0, "space_id": 3],
+            ["id": 8, "name": "Meetings", "is_default": 1, "space_id": 3],
+        ]
+        app.folders += team
         #expect(try await app.client.folder() == 9)
-        app.folders = [["id": 7, "name": "Plaud", "is_default": 0, "space_id": 3]]
+        app.folders = team
         await #expect(throws: BridgeError.openWhisprNotSupported) {
             try await app.client.folder()
         }

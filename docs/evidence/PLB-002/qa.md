@@ -28,6 +28,6 @@ The notes did not show at first: the Notes tab was still on OpenWhispr's own int
 - `watch` was started about 10 minutes after the previous run ended and found nothing for more than 3 minutes. Listening for 40 s showed only the name-only announcement.
 - It connected after Rafael opened and closed the Plaud app on the iPhone.
 - The connection dropped once, and `watch` came back by itself without the iPhone and saved the recording.
-- Closing the lid ended `watch` with "Bluetooth is off or unavailable on this Mac." The Mac turns Bluetooth off when it sleeps. `watch` now waits for Bluetooth to come back; tested with invented data, not yet with the real lid.
+- Closing the lid ended `watch` with "Bluetooth is off or unavailable on this Mac." The Mac turns Bluetooth off when it sleeps. `watch` now waits for Bluetooth to come back; confirmed with the real lid: the Mac slept from 20:58:28 to 20:59:38, `watch` said "Bluetooth is off. Waiting for it to come back." once and connected again by itself.
 - Cause of the missing announcement: the Plaud app on the iPhone held the recorder in the background. For 90 s, and again for more than 2 minutes, the Mac saw only the name-only announcement. After Rafael turned off Bluetooth in the iPhone's settings, the full announcement appeared, first at intervals and then without a gap for at least 50 s. `watch` then connected in under 24 s, without opening the Plaud app.
 - The recorder's Bluetooth identifier on this Mac changed between sessions, so it cannot be used to recognize the recorder.

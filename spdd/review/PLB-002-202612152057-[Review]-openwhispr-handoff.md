@@ -40,7 +40,7 @@ Painel no mesmo intervalo: aprovado, sem bloqueadores.
 | --- | --- | --- | --- |
 | 9 | deveria | Um arquivo recusado com 400 ou 403 travaria a fila | Descartado: no OpenWhispr 1.12.7, 400 e 403 na transcrição vêm da falta de modelo ou de bloqueio geral; um áudio que não abre devolve 500, que já conta por arquivo |
 | 10 | detalhe | O programa não confere quem atende na porta do OpenWhispr | Registrado no ADR 0005 |
-| 11 | detalhe | O espaço pessoal é deduzido de qualquer pasta padrão | Proposto no canvas: só a pasta padrão "Personal" |
+| 11 | detalhe | O espaço pessoal é deduzido de qualquer pasta padrão | Corrigido: só a pasta padrão "Personal" |
 | 12 | detalhe | A contagem de falhas não era zerada depois da terceira | Corrigido |
 | 13 | detalhe | Arquivo da ponte danificado aparece como app fechado | Aceito, junto com o achado 5 |
 | 14 | detalhe | Depois de uma versão não suportada, a entrega para até o próximo início com um aviso só | Aceito: é o que o canvas pede |
