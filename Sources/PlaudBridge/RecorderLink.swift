@@ -122,6 +122,8 @@ final class RecorderLink: NSObject {
     }
 
     func list() async throws -> [Recording] {
+        guard isReady else { throw BridgeError.disconnected }
+        packets.reset()
         var list = RecordingList()
         try await send(.listRecordings(now: .now))
         while !list.isComplete {

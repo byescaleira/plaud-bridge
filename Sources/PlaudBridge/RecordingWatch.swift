@@ -14,7 +14,7 @@ struct RecordingWatch {
 
     func run() async throws {
         var previous: [Recording] = []
-        var skipped: Set<UInt32> = []
+        var handled: Set<UInt32> = []
         var lastAnswer = ContinuousClock.now
         var wasConnected = false
         report("Waiting for the recorder. Press Control-C to stop.")
@@ -30,14 +30,15 @@ struct RecordingWatch {
                 }
                 let recordings = try await list()
                 let ready = recordings.reversed().filter {
-                    previous.contains($0) && !skipped.contains($0.sessionID) && !isSaved($0)
+                    previous.contains($0) && !handled.contains($0.sessionID) && !isSaved($0)
                 }
                 previous = recordings
                 for recording in ready {
                     do {
                         try await download(recording)
+                        handled.insert(recording.sessionID)
                     } catch let error as BridgeError where error.concernsOneRecording {
-                        skipped.insert(recording.sessionID)
+                        handled.insert(recording.sessionID)
                         report(error.message)
                     }
                 }

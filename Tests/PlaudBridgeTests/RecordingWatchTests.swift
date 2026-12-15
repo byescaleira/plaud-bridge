@@ -10,6 +10,7 @@ private final class FakeRecorder {
     var lists: [Result<[Recording], BridgeError>] = []
     var downloads: [UInt32: BridgeError] = [:]
     var saved: Set<UInt32> = []
+    var forgetsSavedFiles = false
     var events: [String] = []
 
     func connect() throws {
@@ -26,7 +27,7 @@ private final class FakeRecorder {
     func download(_ recording: Recording) throws {
         events.append("download \(recording.sessionID)")
         if let error = downloads[recording.sessionID] { throw error }
-        saved.insert(recording.sessionID)
+        if !forgetsSavedFiles { saved.insert(recording.sessionID) }
     }
 }
 
@@ -64,6 +65,23 @@ struct RecordingWatchTests {
         recorder.lists = Array(repeating: .success([older]), count: 3)
         await #expect(throws: CancellationError.self) { try await run() }
         #expect(recorder.events == ["connect"])
+    }
+
+    @Test func doesNotSaveAgainAFileThatWasMovedAway() async {
+        recorder.forgetsSavedFiles = true
+        recorder.lists = Array(repeating: .success([older]), count: 5)
+        await #expect(throws: CancellationError.self) { try await run() }
+        #expect(recorder.events == ["connect", "download 1"])
+    }
+
+    @Test func remembersABadRecordingAfterReconnecting() async {
+        recorder.downloads = [1: .unreadableAudio("x")]
+        recorder.lists = [
+            .success([older]), .success([older]), .failure(.disconnected), .success([older]),
+            .success([older]),
+        ]
+        await #expect(throws: CancellationError.self) { try await run() }
+        #expect(recorder.events == ["connect", "download 1", "disconnect", "connect"])
     }
 
     @Test func waitsUntilTheSizeStopsChanging() async {

@@ -19,7 +19,7 @@ Definição de pronto:
 - **Given** o download cai no meio **When** a conexão volta em até 3 tentativas **Then** ele continua do último byte recebido.
 - **Given** o download não se completa depois de 3 tentativas sem avanço **When** o programa desiste **Then** nenhum `.ogg` é criado, a parte recebida fica guardada para retomar e o código de saída é 7.
 - **Given** a identidade guardada **When** o Rafael roda `watch` **Then** o programa espera o gravador sem prazo, conecta quando ele se anuncia, segura a conexão e confere a lista a cada 3 segundos, até ser parado com Control-C.
-- **Given** o `watch` conectado **When** uma gravação aparece com o mesmo tamanho em duas listas seguidas e ainda não está em `~/Music/Plaud` **Then** ela é baixada com as mesmas conferências do `download`, sem sobrescrever nada, e continua no aparelho.
+- **Given** o `watch` conectado **When** uma gravação aparece com o mesmo tamanho em duas listas seguidas e ainda não está em `~/Music/Plaud` **Then** ela é baixada com as mesmas conferências do `download`, sem sobrescrever nada, e continua no aparelho. Cada gravação é baixada no máximo uma vez por execução, mesmo que o arquivo saia da pasta.
 - **Given** o `watch` conectado **When** o gravador não responde à lista, como acontece enquanto grava **Then** a conexão é mantida por até 2 minutos desde a última resposta; depois disso o programa desconecta e volta a procurar.
 - **Given** o `watch` e uma gravação recusada ou que não passa na conferência **When** o erro acontece **Then** a saída diz o motivo, essa gravação não é tentada de novo até o próximo início e as outras continuam.
 - **Given** a primeira identidade obtida **When** o Rafael abre o app da Plaud **Then** o registro de QA diz se o app ainda conecta ao aparelho.
