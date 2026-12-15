@@ -15,7 +15,7 @@ The recorder normally sends its audio through the Plaud app and Plaud's cloud. T
 
 ## Status
 
-Under construction. There is no code yet: the first change is being analyzed.
+Under construction. The code is on the [`feature/bluetooth-download`](https://github.com/byescaleira/plaud-bridge/tree/feature/bluetooth-download) branch and has not been tried on a real recorder yet.
 
 | | |
 | --- | --- |
