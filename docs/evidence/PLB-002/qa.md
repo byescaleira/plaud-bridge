@@ -19,7 +19,7 @@ Never write the text of a note, the bridge password, a serial number or a token 
 | `deliver` again | No new note | Passed: "Every recording was already delivered.", still three notes |
 | Audio files | Untouched | Still in `~/Music/Plaud`, and `ffmpeg` decodes the three without errors |
 | `watch` with OpenWhispr closed, then opened | Waits, then creates the note | Passed. A 13.3 s recording was saved, "OpenWhispr is not open. Recordings will wait." appeared once, and the note was created 12 s after OpenWhispr was opened. Four notes in total, none repeated |
-| `watch` with a recording longer than 2 minutes | One note with the whole text | Not run yet |
+| `watch` with a recording longer than 2 minutes | One note with the whole text | Passed. Recording of 6 min 14 s, saved at 21:15:19; the note was created 54 s later, with 1,342 words, in "Plaud" and without a cloud copy. Rafael checked it and confirmed |
 
 The notes did not show at first: the Notes tab was still on OpenWhispr's own introduction, which hides the list until "Get Started" is pressed.
 
@@ -30,4 +30,5 @@ The notes did not show at first: the Notes tab was still on OpenWhispr's own int
 - The connection dropped once, and `watch` came back by itself without the iPhone and saved the recording.
 - Closing the lid ended `watch` with "Bluetooth is off or unavailable on this Mac." The Mac turns Bluetooth off when it sleeps. `watch` now waits for Bluetooth to come back; confirmed with the real lid: the Mac slept from 20:58:28 to 20:59:38, `watch` said "Bluetooth is off. Waiting for it to come back." once and connected again by itself.
 - Cause of the missing announcement: the Plaud app on the iPhone held the recorder in the background. For 90 s, and again for more than 2 minutes, the Mac saw only the name-only announcement. After Rafael turned off Bluetooth in the iPhone's settings, the full announcement appeared, first at intervals and then without a gap for at least 50 s. `watch` then connected in under 24 s, without opening the Plaud app.
+- The connection dropped twice before the long recording was saved, and `watch` came back by itself both times. Why it dropped is not known.
 - The recorder's Bluetooth identifier on this Mac changed between sessions, so it cannot be used to recognize the recorder.

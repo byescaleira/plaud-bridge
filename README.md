@@ -11,7 +11,7 @@
 
 ## Status
 
-Under construction. `watch` has saved short recordings from a real Note Pro and turned them into notes in OpenWhispr. A recording longer than 2 minutes has not been tested yet.
+Under construction. `watch` has saved recordings of up to 6 minutes from a real Note Pro and turned them into notes in OpenWhispr. Longer recordings have not been tested on the recorder yet.
 
 | | |
 | --- | --- |
