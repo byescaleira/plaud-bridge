@@ -73,10 +73,38 @@ struct RecordingFiles {
         return duration
     }
 
+    func savedFiles() throws -> [URL] {
+        guard FileManager.default.fileExists(atPath: destination.path) else { return [] }
+        return try FileManager.default.contentsOfDirectory(atPath: destination.path)
+            .map { savedFile(named: $0) }
+            .filter { Self.title(of: $0) != nil }
+    }
+
+    func savedFile(named name: String) -> URL {
+        destination.appending(path: name, directoryHint: .notDirectory)
+    }
+
     static func name(of recording: Recording) -> String {
+        formatter("yyyy-MM-dd HH.mm.ss").string(from: recording.startedAt)
+    }
+
+    static func title(of file: URL) -> String? {
+        guard file.pathExtension == "ogg" else { return nil }
+        let name = file.deletingPathExtension().lastPathComponent
+        let parser = formatter("yyyy-MM-dd HH.mm.ss")
+        parser.timeZone = .gmt
+        guard let date = parser.date(from: name), parser.string(from: date) == name else {
+            return nil
+        }
+        let titles = formatter("yyyy-MM-dd HH:mm")
+        titles.timeZone = .gmt
+        return titles.string(from: date)
+    }
+
+    private static func formatter(_ format: String) -> DateFormatter {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "yyyy-MM-dd HH.mm.ss"
-        return formatter.string(from: recording.startedAt)
+        formatter.dateFormat = format
+        return formatter
     }
 }

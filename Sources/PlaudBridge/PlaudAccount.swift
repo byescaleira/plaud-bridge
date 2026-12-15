@@ -136,7 +136,7 @@ private final class Regions {
     var current: URL?
 }
 
-private final class RedirectRefusal: NSObject, URLSessionTaskDelegate {
+final class RedirectRefusal: NSObject, URLSessionTaskDelegate {
     nonisolated func urlSession(
         _ session: URLSession, task: URLSessionTask,
         willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest

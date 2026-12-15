@@ -24,3 +24,4 @@ Each decision that shapes plaud-bridge beyond a single change gets a short recor
 | [0002](0002-read-only-device-access.md) | Keep access to the recorder read-only | Accepted |
 | [0003](0003-request-device-keys-once.md) | Request the device keys once and keep them in the Keychain | Accepted |
 | [0004](0004-noncommercial-source-available-license.md) | License the project for noncommercial use | Accepted |
+| [0005](0005-hand-recordings-to-openwhispr-on-this-mac.md) | Hand recordings to OpenWhispr on this Mac | Accepted |

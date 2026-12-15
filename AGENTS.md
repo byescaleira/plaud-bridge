@@ -27,6 +27,8 @@ Ferramenta de Mac que baixa as gravações do Plaud Note Pro do Rafael direto po
 
 `identity --synced` fala com a conta do Rafael e pede as chaves uma única vez: só com ele presente.
 
+`deliver`, e o `watch` com o OpenWhispr aberto, criam notas de verdade no app do Rafael: só com ele presente.
+
 ## Git flow
 
 `main` é o que está pronto, `development` é a integração, e o trabalho sai da `development` em `feature/<assunto>` e volta pelo PR da fase com `--merge`.

@@ -7,7 +7,7 @@
 ![Platform](https://img.shields.io/badge/platform-macOS-a9a8a3?labelColor=232227)
 ![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial-62626a?labelColor=232227)
 
-**plaud-bridge downloads recordings from a Plaud Note Pro to the Mac over Bluetooth, decrypts them and saves them as audio files.** It is for people who own the recorder and want the audio on their own machine. A later phase hands each recording to OpenWhispr, which transcribes locally.
+**plaud-bridge downloads recordings from a Plaud Note Pro to the Mac over Bluetooth, decrypts them and saves them as audio files.** It is for people who own the recorder and want the audio on their own machine. It can hand each recording to OpenWhispr, which transcribes it on the same Mac and keeps the text as a note.
 
 ## Status
 
@@ -22,6 +22,7 @@ Under construction. One short recording has been downloaded from a real Note Pro
 ## Features
 
 - **Read-only on the recorder.** There is no command to delete recordings, change settings or update firmware.
+- **Notes in OpenWhispr.** Each new recording becomes a note in a "Plaud" folder, transcribed by the local model chosen in OpenWhispr. If OpenWhispr is closed, the recording waits.
 - **Audio stays on the Mac.** Plaud's service is contacted only by the `identity` command, to get what the recorder asks for. Signing in may go through Google or Apple, if that is how your account works.
 - **Credentials in the Keychain.** The account token is never written to disk.
 - **Bluetooth is not private.** The recorder's protocol reuses its session key, so someone nearby capturing the radio may read parts of the exchange. Recordings normally carry their own encryption.
@@ -36,6 +37,9 @@ You need Xcode 27, a recorder already paired with your Plaud account, and the Pl
 3. Sync every recording in the Plaud app, then get the identity: `scripts/run.sh identity --synced`.
 4. List and download: `scripts/run.sh list`, then `scripts/run.sh download 1`. Files go to `~/Music/Plaud`.
 5. Or leave it waiting: `scripts/run.sh watch`. Close the Plaud app on the phone and record; each recording that is not in `~/Music/Plaud` yet is saved there. Stop it with Control-C to use the Plaud app again. The Mac does not sleep on its own while it runs.
+6. For notes, open OpenWhispr and choose a local model under Settings > Speech to Text. `watch` then creates a note for each recording it saves. For recordings that were already in `~/Music/Plaud`, stop `watch` and run `scripts/run.sh deliver`.
+
+**OpenWhispr has its own cloud backup.** It is off by default. If you turn it on, OpenWhispr copies these notes to its cloud too. plaud-bridge cannot tell whether it is on.
 
 **Read this before step 3.** It asks Plaud for the key pair of your recorder. Nobody has documented whether Plaud returns the existing pair or creates a new one. A new pair could make older recordings unreadable or force you to pair the Plaud app again. The program asks only once.
 

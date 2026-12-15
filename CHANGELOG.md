@@ -10,3 +10,4 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - PolyForm Noncommercial 1.0.0 license.
 - `scan`, `identity --synced`, `list` and `download` commands for a Plaud Note Pro over Bluetooth.
 - `watch` command, which waits for the recorder, keeps the connection open and saves each new recording.
+- Notes in OpenWhispr: `watch` hands over each new recording, and `deliver` hands over the ones already saved.

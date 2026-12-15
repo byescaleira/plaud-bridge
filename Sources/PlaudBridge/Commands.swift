@@ -8,6 +8,7 @@ struct Commands {
         case list
         case download(Int)
         case watch
+        case deliver
 
         init(_ arguments: [String]) throws {
             switch arguments {
@@ -16,6 +17,7 @@ struct Commands {
             case ["identity", "--synced"]: self = .identity
             case ["list"]: self = .list
             case ["watch"]: self = .watch
+            case ["deliver"]: self = .deliver
             default:
                 guard arguments.count == 2, arguments[0] == "download",
                     let number = Int(arguments[1]), number > 0
@@ -60,6 +62,7 @@ struct Commands {
         case .list: try await list()
         case .download(let number): try await download(number)
         case .watch: try await watch()
+        case .deliver: try await deliver()
         }
     }
 
@@ -110,6 +113,15 @@ struct Commands {
     private func watch() async throws {
         let identity = try savedIdentity()
         let files = try RecordingFiles()
+        let queue = resumedQueue(files)
+        let deliveries = Task {
+            do {
+                try await queue?.run()
+            } catch let error as BridgeError {
+                print(error.message)
+            }
+        }
+        defer { deliveries.cancel() }
         try await RecordingWatch {
             link.isReady
         } connect: {
@@ -122,9 +134,37 @@ struct Commands {
             FileManager.default.fileExists(atPath: files.finalFile(for: $0).path)
         } download: {
             try await save($0, identity: identity, files: files)
+            queue?.add(files.finalFile(for: $0))
         } report: {
             print($0)
         }.run()
+    }
+
+    private func deliver() async throws {
+        let log = try DeliveryLog()
+        let files = try RecordingFiles().savedFiles().filter {
+            let state = log.state(of: $0.lastPathComponent)
+            return state == nil || state == .pending
+        }
+        guard !files.isEmpty else {
+            print("Every recording was already delivered.")
+            return
+        }
+        let queue = DeliveryQueue(client: OpenWhisprClient(), log: log) { print($0) }
+        files.forEach(queue.add)
+        try await queue.deliverAll()
+    }
+
+    private func resumedQueue(_ files: RecordingFiles) -> DeliveryQueue? {
+        guard let log = try? DeliveryLog() else {
+            print("The list of delivered recordings could not be read. Recordings are still saved.")
+            return nil
+        }
+        let queue = DeliveryQueue(client: OpenWhisprClient(), log: log) { print($0) }
+        log.pending().map(files.savedFile)
+            .filter { FileManager.default.fileExists(atPath: $0.path) }
+            .forEach(queue.add)
+        return queue
     }
 
     private func save(
