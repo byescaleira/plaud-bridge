@@ -11,7 +11,7 @@
 
 ## Status
 
-Under construction. One short recording has been downloaded from a real Note Pro with a test build that keeps the connection open, which is now the `watch` command. `list` and `download` connect once per call and often miss the recorder, which announces itself only for a short time.
+Under construction. `watch` has saved short recordings from a real Note Pro and turned them into notes in OpenWhispr. A recording longer than 2 minutes has not been tested yet.
 
 | | |
 | --- | --- |
@@ -36,8 +36,10 @@ You need Xcode 27, a recorder already paired with your Plaud account, and the Pl
 2. Find the recorder: `scripts/run.sh scan`.
 3. Sync every recording in the Plaud app, then get the identity: `scripts/run.sh identity --synced`.
 4. List and download: `scripts/run.sh list`, then `scripts/run.sh download 1`. Files go to `~/Music/Plaud`.
-5. Or leave it waiting: `scripts/run.sh watch`. Close the Plaud app on the phone and record; each recording that is not in `~/Music/Plaud` yet is saved there. Stop it with Control-C to use the Plaud app again. The Mac does not sleep on its own while it runs. If it does not connect within a minute, open the Plaud app on the phone, wait until it shows the recorder as connected, and close it again.
+5. Or leave it waiting: `scripts/run.sh watch`. The Plaud app on the phone must not be connected to the recorder (see below). Record; each recording that is not in `~/Music/Plaud` yet is saved there. Stop it with Control-C to use the Plaud app again. The Mac does not sleep on its own while it runs.
 6. For notes, open OpenWhispr and choose a local model under Settings > Speech to Text. `watch` then creates a note for each recording it saves. For recordings that were already in `~/Music/Plaud`, stop `watch` and run `scripts/run.sh deliver`. If the Notes tab shows an introduction instead of your notes, press Get Started.
+
+**If `watch` does not connect, the phone is probably holding the recorder.** The Plaud app stays connected in the background, and a connected recorder is invisible to the Mac. Turn off the Bluetooth permission of the Plaud app in the phone's settings, and turn it on again when you want to use that app.
 
 **OpenWhispr has its own cloud backup.** It is off by default. If you turn it on, OpenWhispr copies these notes to its cloud too. plaud-bridge cannot tell whether it is on.
 
