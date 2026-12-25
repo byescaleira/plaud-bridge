@@ -13,7 +13,7 @@ Each decision that shapes plaud-bridge beyond a single change gets a short recor
 
 1. Copy [0000-template.md](0000-template.md) to `NNNN-<titulo-em-kebab-case>.md`, with the next free four-digit number and the title in English.
 2. Fill it in in English, short: one decision per ADR.
-3. Status: **Proposed** while it waits for the user (born together with the change's canvas, cited in Approach, and the **Change** line points to it); **Accepted** with the ok (the canvas's, when there is one); **Superseded by NNNN** when another ADR replaces it (the old one is not deleted or rewritten, it only gets the new status).
+3. Status: **Proposed** while it waits for the user (born together with the change's canvas, cited in Approach, and the **Change** line points to it); **Accepted** with the ok (the result's, when there is a canvas); **Superseded by NNNN** when another ADR replaces it (the old one is not deleted or rewritten, it only gets the new status).
 4. Add the line to the index below, in the same commit.
 
 ## Index
@@ -28,3 +28,4 @@ Each decision that shapes plaud-bridge beyond a single change gets a short recor
 | [0006](0006-keep-the-recorder-connected-from-the-menu-bar.md) | Keep the recorder connected from a menu bar app | Accepted |
 | [0007](0007-sign-with-an-apple-development-certificate.md) | Sign the app with an Apple Development certificate | Accepted |
 | [0008](0008-show-the-recorder-in-a-particle-panel.md) | Show the recorder in a particle panel | Accepted |
+| [0009](0009-result-first-and-every-merge-with-an-ok.md) | Rafael sees the result before the deep validation, and decides every merge | Accepted |

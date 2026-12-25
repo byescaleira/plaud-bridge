@@ -10,12 +10,12 @@ Ferramenta de Mac que baixa as gravações do Plaud Note Pro do Rafael direto po
 - **Idioma:** responda em pt-BR; código, `docs/`, README, CHANGELOG e commits em inglês; `spdd/` em pt-BR.
 - **O gravador é só leitura:** nenhum comando que apague, configure, vincule ou atualize o aparelho.
 - **Credencial só nas Chaves do macOS:** nunca em arquivo, log ou commit. O número de série e o id da conta também não entram no repositório.
-- **Aprovação humana:** push e merge na `main`, push na `development`, tag, release e mudança de visibilidade só com o ok do Rafael, a cada vez.
+- **Aprovação humana:** todo merge e todo push na `main` e na `development`, tag, release e mudança de visibilidade só com o ok do Rafael, a cada vez. O agente abre o PR da fase, e o merge dele espera esse ok.
 
 ## Fluxo de trabalho (SPDD)
 
 1. Índice das mudanças e próxima sequência em [spdd/README.md](spdd/README.md).
-2. Cada mudança M tem análise em `spdd/analysis/` e REASONS Canvas em `spdd/prompt/`, aprovado antes do código.
+2. Cada mudança M tem análise em `spdd/analysis/` e REASONS Canvas em `spdd/prompt/`, com cada decisão e o porquê. O código segue sem parar até o resultado que o Rafael vê: o PR da fase, com o relatório do trabalho. A validação pesada vem depois do ok dele, no mesmo PR.
 3. Cada commit da mudança cita `Canvas: spdd/prompt/<arquivo>.md` no corpo.
 4. Decisões em [docs/adr/](docs/adr/README.md); fases em [docs/roadmap.md](docs/roadmap.md).
 

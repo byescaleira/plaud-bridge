@@ -5,7 +5,7 @@ The non-negotiable rules of this repository. They hold for every change, by any 
 ## Rules
 
 1. **Language.** Answer in pt-BR. Code, documents and commits in English; `spdd/`, `AGENTS.md` and `CLAUDE.md` in pt-BR.
-2. **Process.** A change in behavior goes through SPDD: analysis and REASONS Canvas in `spdd/`, Rafael's ok on the canvas before code, canvas fixed before code when reality disagrees.
+2. **Process.** A change in behavior goes through SPDD: it gets an analysis and a REASONS Canvas in `spdd/`, and the agent goes on without a stop up to a result Rafael can see: the pull request, with the report of the work. The deep validation comes after his ok on that result, in the same pull request. The canvas is fixed before the code when reality disagrees.
 3. **The recorder is read-only.** The code has no command that deletes recordings, changes settings, sets the clock, controls recording, updates firmware, or binds or unbinds the device.
 4. **Only Rafael's own recorder.** The bridge connects only to a recorder already bound to the account that signed in.
 5. **Credentials stay in the Keychain.** No token, signature, key, serial number or user id in the repository, in a log or in a plain file.
@@ -13,7 +13,7 @@ The non-negotiable rules of this repository. They hold for every change, by any 
 7. **Network.** The only remote host the project contacts is Plaud's own, only to obtain the device identity, and never to upload. On this Mac it may also contact OpenWhispr, only on 127.0.0.1.
 8. **Code.** Zero comments, zero warnings, Swift Testing for all protocol and crypto logic.
 9. **Verification.** Protocol code is tested with fixtures before it talks to the recorder. Never claim to have verified what was not verified on the real device.
-10. **Human approval.** Push and merge to `main`, push to `development`, tags, releases and changing the repository's visibility only with Rafael's ok, each time.
+10. **Human approval.** Every merge into `development` or `main` waits for Rafael's ok, asked each time, the phase pull request included. Each of these needs its own ok too: a push to either branch, a tag, a release and a change of the repository's visibility.
 
 ## Where things are
 
