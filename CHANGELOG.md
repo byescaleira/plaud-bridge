@@ -19,3 +19,4 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Changed
 
 - The connection is kept for up to 30 minutes without an answer, instead of 2, so recordings longer than 2 minutes no longer drop it.
+- Each change is shown in its pull request before the deep validation, and every merge waits for an ok ([ADR 0009](docs/adr/0009-result-first-and-every-merge-with-an-ok.md)).
