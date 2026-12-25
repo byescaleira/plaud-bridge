@@ -21,7 +21,8 @@
       "Read(**/.env.*)",
       "Read(**/secrets/**)",
       "Read(**/*.pem)",
-      "Read(**/*.p8)"
+      "Read(**/*.p8)",
+      "mcp__claude_ai_*"
     ]
   },
   "extraKnownMarketplaces": {
